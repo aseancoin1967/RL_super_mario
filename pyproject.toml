@@ -1,0 +1,15 @@
+[project]
+name = "rl-project"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "gym-super-mario-bros==9.1.0",
+    "gymnasium>=1.4.0",
+    "matplotlib>=3.11.2",
+    "nes-py==9.0.1",
+    "opencv-python>=5.0.0.93",
+    "pygame>=2.6.1",
+    "stable-baselines3>=2.9.0",
+    "tensorboard>=2.21.0",
+    "torch>=2.14.1",
+]
