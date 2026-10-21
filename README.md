@@ -107,7 +107,7 @@ Chạy script kiểm tra để đảm bảo giao diện game Mario và các phí
 python test_mario.py
 ```
 
-Nếu một cửa sổ game NES Mario xuất hiện và Mario thực hiện các bước nhảy/chạy ngẫu nhiên, bạn đã thiết lập môi trường thành công!
+Nếu hiện [SUCCESS] Environment test completed successfully! là thành công
 
 ---
 
