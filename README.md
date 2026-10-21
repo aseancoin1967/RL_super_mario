@@ -107,7 +107,7 @@ Chạy script kiểm tra để đảm bảo giao diện game Mario và các phí
 python test_mario.py
 ```
 
-Nếu hiện [SUCCESS] Environment test completed successfully! là thành công
+Nếu hiện `[SUCCESS] Environment test completed successfully!` là thành công
 
 ---
 
