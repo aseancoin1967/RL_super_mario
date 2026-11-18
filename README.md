@@ -4,16 +4,17 @@
 
 ## Cài đặt
 
-Cần Python 3.10–3.12 và trình biên dịch C++ (để cài `nes-py`).
+Cần [`uv`](https://docs.astral.sh/uv/) và trình biên dịch C++ (để build `nes-py`; trên Windows là Visual Studio Build Tools, workload *Desktop development with C++*). Đường dẫn repo **không được có dấu tiếng Việt**. `uv` tự tải Python 3.12.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # hoặc: uv venv && source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cpu   # bỏ --index-url nếu dùng GPU
-pip install -e .
-pytest -q          # ban đầu hầu hết bài kiểm tra báo lỗi NotImplementedError
+uv sync                      # tạo .venv, cài đúng phiên bản trong uv.lock
+.venv\Scripts\activate       # Windows; Linux/macOS: source .venv/bin/activate
+pytest -q                    # ban đầu 34 failed, 1 passed (NotImplementedError): bình thường
 ```
 
-Trên Colab: `!pip install -q -e .` trong thư mục dự án.
+Thêm hoặc đổi thư viện: sửa `pyproject.toml`, chạy `uv lock`, rồi commit cả `pyproject.toml` và `uv.lock`. Dùng GPU CUDA: xem [docs/HUONG_DAN.md](docs/HUONG_DAN.md) mục 1.
+
+Trên Colab (không dùng uv): `!pip install -q -e .` trong thư mục dự án.
 
 ## Cấu trúc
 
@@ -75,5 +76,3 @@ Mẹo đặt trong khối này không chạy khi đánh giá, nên không ảnh 
 | [docs/PLAN.md](docs/PLAN.md) | Kế hoạch 4 tuần, phân công, bảng theo dõi lần chạy, quy trình git |
 | [docs/HUONG_DAN.md](docs/HUONG_DAN.md) | Cài đặt trên Windows, kiến trúc, công thức các hàm TODO, siêu tham số, chẩn đoán |
 | [docs/HUONG_DAN_SPECKIT.md](docs/HUONG_DAN_SPECKIT.md) | Cách dùng spec-kit (`/speckit-*`) trong Claude Code |
-
-Windows: `uv sync` (cài đúng phiên bản trong `uv.lock`) rồi `.venv\Scripts\activate`. Cần Visual Studio Build Tools C++ để build `nes-py`, và đường dẫn repo không có dấu tiếng Việt.
