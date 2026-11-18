@@ -115,6 +115,7 @@ Quy tắc chung:
 | Rủi ro | Dấu hiệu | Cách xử lý |
 |---|---|---|
 | Không cài được `nes-py` trên Windows | Lỗi build C++ khi `pip install -e .` | Cài VS Build Tools (C++); nếu vẫn lỗi, dùng WSL2 Ubuntu hoặc Colab (`!pip install -q -e .`) |
+| Môi trường Mario crash khi `reset()` | `OSError: access violation reading 0x...` | Đường dẫn repo/`.venv` có dấu tiếng Việt: chuyển repo sang thư mục chỉ có ký tự ASCII rồi tạo lại `.venv` |
 | Máy chậm (< 100 bước/giây) | Tốc độ đo ở tuần 1 | Giảm `num_envs`; dồn lần chạy dài cho máy nhanh nhất; dùng Colab/Kaggle cho lần chạy phụ |
 | 1-1 không học sau 1M bước | x trung bình không tăng | Soát lại GAE, dấu loss, chuẩn hóa ảnh; xem video; thử `right_only` |
 | Màn thưởng quá khó | flag_rate ≈ 0 sau 3–4M bước | Đổi sang màn ứng viên khác từ lần chạy thử tuần 2; thêm mẹo `NoProgressTruncation` |

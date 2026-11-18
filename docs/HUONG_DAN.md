@@ -10,6 +10,8 @@ Docstring trong `mario_ppo/*.py` và `tests/` là **hợp đồng chính thức*
 
 Mã của thầy cần **Python 3.10–3.12** (máy đang có 3.13, không dùng được) và **trình biên dịch C++** để build `nes-py 8.2.1`.
 
+> **Đường dẫn repo và `.venv` chỉ được chứa ký tự ASCII** (không dấu tiếng Việt, ví dụ không đặt trong `năm 3\Kì 1\...`). `nes_py` mở file ROM bằng thư viện C++, không đọc được đường dẫn có dấu. Khi đó `reset()` báo `OSError: exception: access violation reading 0x...`. Nên đặt repo ở dạng `E:\projects\RL_super_mario`.
+
 1. Cài **Visual Studio Build Tools**, chọn workload *Desktop development with C++* (cần cho `nes-py`).
 2. Tạo môi trường bằng `uv` (tự tải Python 3.12, repo đã có `.python-version` = 3.12):
 
