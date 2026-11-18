@@ -1,0 +1,130 @@
+# Kế hoạch làm việc: Đồ án Mario PPO (nhóm 3 người, 4 tuần)
+
+Chi tiết kỹ thuật: [HUONG_DAN.md](HUONG_DAN.md). Cách dùng spec-kit: [HUONG_DAN_SPECKIT.md](HUONG_DAN_SPECKIT.md). Đề bài: [de-bai.md](../de-bai.md).
+
+Ngày dưới đây tính từ khi bắt đầu (18/11/2026). **Chỉnh lại theo hạn nộp của thầy** nếu khác.
+
+---
+
+## 1. Mục tiêu và điểm
+
+| Hạng mục | Điểm | Mục tiêu của nhóm | Mốc |
+|---|---|---|---|
+| A. Cài đặt | 30 | 35/35 test qua | Hết tuần 1 |
+| B. Màn 1-1 | 25 | flag_rate ≥ 0.8 (16/20) theo `evaluate.py` | Hết tuần 2 |
+| C. Màn thưởng | 15 | flag_rate ≥ 0.8, ≤ 10M bước | Hết tuần 3 |
+| D. Báo cáo | 25 | Đủ 6 mục, ≤ 8 trang PDF | Tuần 4 |
+| E. Trình bày | 5 | 10 phút + demo video | Tuần 4 |
+| Thưởng | +10 | Màn ngoài danh sách, chỉ khi B và C đã xong | Tuần 3–4 nếu dư máy |
+
+Điểm B, C tính theo `điểm · min(1, f/0.8)`: luôn nộp checkpoint tốt nhất có được, kể cả khi chưa đạt 0.8.
+
+---
+
+## 2. Vai trò
+
+Đề viết cho 4 người; nhóm có 3 nên mỗi người giữ một module ở tuần 1 và **một máy huấn luyện** từ tuần 2.
+
+| Vai trò | Thành viên | Module tuần 1 | Máy từ tuần 2 | Phần báo cáo |
+|---|---|---|---|---|
+| **A: Môi trường & đánh giá** | _(điền tên)_ | `wrappers.py` (FrameSkip, GrayResize, ScalarizeReward) + wrapper mẹo huấn luyện | Máy 2: chạy thử chọn màn thưởng, rồi phân tích thất bại | Cài đặt (wrappers), Phân tích thất bại |
+| **B: Mạng & huấn luyện** | _(điền tên)_ | `model.py` (ActorCritic) + `test_pipeline` | Máy 1: lần chạy chính 1-1, rồi màn thưởng | Thiết lập huấn luyện, Đường cong học |
+| **C: Thuật toán PPO & thí nghiệm** | _(điền tên)_ | `ppo.py` (GAE, các loss, ppo_update) | Máy 3: cấu hình thay thế 1-1, rồi thí nghiệm so sánh | Cài đặt (PPO), Thí nghiệm so sánh, slide |
+
+Quy tắc chung:
+- **Review chéo**: A review B, B review C, C review A. Không merge vào `main` khi chưa có người review.
+- **Mỗi người phải giải thích được cả 3 module** khi vấn đáp: GAE, clip ratio, vì sao 4 khung xếp chồng, terminated khác truncated.
+- **Họp 15 phút** 2 lần/tuần (gợi ý thứ 2 và thứ 5): mỗi người nói đã làm gì, đồ thị đang thế nào, đang kẹt ở đâu.
+
+---
+
+## 3. Lịch 4 tuần
+
+### Tuần 1 (18/11 – 24/11): Cài đặt. Mốc: 35/35 test qua
+
+| Ngày | Việc | Ai |
+|---|---|---|
+| 18–19/11 | Cài Python 3.12 + Build Tools C++, `uv pip install -e .`, chạy `pytest -q` (test fail do TODO là bình thường) | Cả nhóm, mỗi máy |
+| 18–19/11 | `/speckit-constitution`, `/speckit-specify` feature 001, clarify, plan, tasks | Một người làm, cả nhóm duyệt |
+| 19–22/11 | Viết module của mình, chạy test tương ứng | A: wrappers, B: model, C: ppo |
+| 22–23/11 | Ghép code, chạy `test_pipeline`, review chéo | Cả nhóm |
+| 23–24/11 | Chạy thử ngắn trên mỗi máy: `python -m mario_ppo.train algo.total_steps=200000`, ghi **tốc độ (bước/giây)** của từng máy | Cả nhóm |
+
+Đầu ra: `pytest` 35/35 (chụp màn hình cho báo cáo), tốc độ từng máy, bảng ngân sách thời gian chạy.
+
+### Tuần 2 (25/11 – 1/12): Màn 1-1. Mốc: checkpoint 1-1 đạt flag_rate ≥ 0.8
+
+| Việc | Ai / Máy |
+|---|---|
+| Lần chạy chính 1-1: `configs/default.yaml`, 5M bước, seed 1 | B / Máy 1 |
+| Cấu hình thay thế 1-1 (vd. thêm `NoProgressTruncation` hoặc `right_only`), 5M bước | C / Máy 3 |
+| Viết wrapper mẹo huấn luyện; script vẽ đường cong từ `progress.csv`; script histogram x cuối lượt từ JSON | A, C |
+| Theo dõi mỗi checkpoint 500k: `evals.csv` + video. **Giữa tuần**: nếu sau 1M bước x trung bình chưa tăng rõ, dừng lại soát pipeline | B, C |
+| Cuối tuần: chạy thử 1M bước (chuyển giao từ checkpoint 1-1 tốt nhất) trên 2–3 màn ứng viên: 2-1, 3-1, 6-1 hoặc 1-2. **Chọn màn thưởng** có x trung bình xa nhất so với độ dài màn | A / Máy 2 |
+| Chạy `evaluate.py` 20 lượt trên checkpoint 1-1 tốt nhất | B |
+
+### Tuần 3 (2/12 – 8/12): Màn thưởng + thí nghiệm so sánh
+
+| Việc | Ai / Máy |
+|---|---|
+| Huấn luyện màn thưởng, khởi tạo từ checkpoint 1-1 (ghi rõ trong báo cáo), ngân sách ≤ 10M bước | B / Máy 1 |
+| Thí nghiệm so sánh: chỉ đổi **một** yếu tố (gợi ý γ = 0.9 và 0.99 trên 1-1), **2 seed** mỗi cấu hình, 2–3M bước mỗi lần. Viết giả thuyết **trước** khi chạy | C / Máy 3 (và Máy 2 khi rảnh) |
+| Phân tích thất bại màn thưởng: Mario chết ở đâu (histogram x), xem video, đề xuất mẹo | A / Máy 2 |
+| (Tùy chọn) Màn ngoài danh sách để lấy điểm thưởng, chỉ khi màn thưởng đã ổn | Máy rảnh |
+
+### Tuần 4 (9/12 – 15/12): Báo cáo, demo, nộp bài
+
+| Ngày | Việc | Ai |
+|---|---|---|
+| 9–10/12 | Chạy `evaluate.py` chính thức cho 1-1 và màn thưởng, lưu JSON + video | B |
+| 9–12/12 | Viết báo cáo theo phần đã giao (mục 2), vẽ hình | Cả nhóm |
+| 12–13/12 | Ghép báo cáo ≤ 8 trang, slide 10 phút | C ghép slide, A ghép báo cáo |
+| 13–14/12 | Tập trình bày, mỗi người tự trả lời được câu hỏi về cả 3 module | Cả nhóm |
+| 14–15/12 | Đóng gói `nhom-<số>.zip`, kiểm tra danh sách ở mục 6 | A |
+
+---
+
+## 4. Quy tắc dùng máy và lưu kết quả
+
+- Mỗi máy **một lần chạy dài tại một thời điểm**; ghi vào bảng chạy (mục 5) trước khi bắt đầu.
+- Đặt `run_dir` có tên rõ ràng: `run_dir=runs/1-1/baseline-s1`, `runs/1-1/gamma099-s1`, ...
+- `runs/`, `*.pt`, `*.mp4` **không commit lên git** (đã có trong `.gitignore`). Checkpoint tốt nhất và `config.yaml`, `progress.csv`, `evals.csv` của các lần chạy nộp: chép lên **Google Drive chung** của nhóm.
+- Lần chạy bị ngắt: chạy tiếp bằng `resume=<checkpoint.pt>`, không chạy lại từ đầu.
+- Ghi lại **phần cứng** (CPU, số lõi, GPU), thời gian chạy và bước/giây cho mỗi lần chạy: đề bắt buộc có trong báo cáo.
+
+## 5. Bảng theo dõi lần chạy (cập nhật liên tục)
+
+| Mã | Màn | Thay đổi so với default | Seed | Bước | Máy | Bước/giây | flag_rate (20 lượt) | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| R01 | 1-1 | (không) | 1 | 5M | Máy 1 | | | baseline |
+| R02 | 1-1 | | 1 | 5M | Máy 3 | | | |
+| | | | | | | | | |
+
+---
+
+## 6. Quy trình git
+
+- `main`: chỉ chứa code đã chạy được và đã review. Không push thẳng lên `main`.
+- Mỗi người làm trên **nhánh cá nhân** (vd. `huyhung`), thường xuyên `git pull origin main` để cập nhật.
+- Xong một phần: push nhánh, mở **Pull Request** vào `main`, người review (theo vòng A→B→C→A) duyệt rồi merge.
+- Commit: `.specify/`, `.claude/skills/`, `specs/`, `docs/`, code, `configs/`. Không commit: `runs/`, `.venv/`, `*.pt`, `*.mp4`, `.specify/feature.json`.
+- **Không sửa** `mario_ppo/evaluate.py` và nhánh `eval_mode` của `mario_ppo/env.py`. Trước khi nộp, kiểm tra bằng `git diff <commit-đầu> -- mario_ppo/evaluate.py`.
+
+## 7. Rủi ro và cách xử lý
+
+| Rủi ro | Dấu hiệu | Cách xử lý |
+|---|---|---|
+| Không cài được `nes-py` trên Windows | Lỗi build C++ khi `pip install -e .` | Cài VS Build Tools (C++); nếu vẫn lỗi, dùng WSL2 Ubuntu hoặc Colab (`!pip install -q -e .`) |
+| Máy chậm (< 100 bước/giây) | Tốc độ đo ở tuần 1 | Giảm `num_envs`; dồn lần chạy dài cho máy nhanh nhất; dùng Colab/Kaggle cho lần chạy phụ |
+| 1-1 không học sau 1M bước | x trung bình không tăng | Soát lại GAE, dấu loss, chuẩn hóa ảnh; xem video; thử `right_only` |
+| Màn thưởng quá khó | flag_rate ≈ 0 sau 3–4M bước | Đổi sang màn ứng viên khác từ lần chạy thử tuần 2; thêm mẹo `NoProgressTruncation` |
+| Một người bận, chậm tiến độ | Task trong `tasks.md` không được tick | Báo trong buổi họp; người khác nhận phần đó; ghi rõ trong mục Phân công |
+
+## 8. Danh sách nộp bài (`nhom-<số>.zip`)
+
+- [ ] Toàn bộ mã nguồn, `config.yaml` của mỗi lần chạy nộp, `progress.csv`, `evals.csv`
+- [ ] Checkpoint tốt nhất cho 1-1 và màn thưởng
+- [ ] JSON + video do `evaluate.py` sinh, đúng lệnh ở Mục 4 của đề
+- [ ] Báo cáo PDF ≤ 8 trang (ghi rõ màn thưởng, chuyển giao hay từ đầu, bảng pytest, phân công)
+- [ ] Slide trình chiếu
+- [ ] `evaluate.py` và nhánh `eval_mode` của `env.py` không bị sửa

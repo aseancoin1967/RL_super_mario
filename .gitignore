@@ -50,3 +50,8 @@ models/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Claude Code: commit .claude/skills (spec-kit), not per-user settings
+.claude/settings.local.json
+# spec-kit: active feature is per-machine
+.specify/feature.json

@@ -1,134 +1,79 @@
-# Super Mario Bros - Reinforcement Learning Project
+# mario-ppo: kho mã khởi đầu của đồ án
 
-Dự án nghiên cứu và huấn luyện tác tử (Agent) chơi game **Super Mario Bros** sử dụng các thuật toán Học tăng cường (Reinforcement Learning - RL) như PPO, DQN với **Stable-Baselines3** và **Gymnasium**.
+Đề bài đầy đủ: `de-bai.md`.
 
----
+## Cài đặt
 
-## Cấu trúc thư mục dự án
+Cần Python 3.10–3.12 và trình biên dịch C++ (để cài `nes-py`).
 
-```text
-rl-project/
-├── .gitignore             # Khai báo các file/thư mục không commit lên Git (.venv, runs, v.v.)
-├── .python-version        # Khóa phiên bản Python chuẩn (Python 3.13)
-├── pyproject.toml         # Cấu hình dự án và dependencies cho `uv`
-├── uv.lock                # File khóa chính xác 100% phiên bản gói cho mọi nền tảng (uv)
-├── requirements.txt       # Danh sách dependencies cho người dùng pip tiêu chuẩn
-├── test_mario.py          # Script kiểm tra môi trường và render game
-└── README.md              # Tài liệu hướng dẫn dự án
+```bash
+python -m venv .venv && source .venv/bin/activate      # hoặc: uv venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # bỏ --index-url nếu dùng GPU
+pip install -e .
+pytest -q          # ban đầu hầu hết bài kiểm tra báo lỗi NotImplementedError
 ```
 
----
+Trên Colab: `!pip install -q -e .` trong thư mục dự án.
 
-## Yêu cầu tiên quyết (Prerequisites)
+## Cấu trúc
 
-- **Python**: Phiên bản khuyến nghị là **Python 3.13** (hoặc 3.11).  
-  *(Lưu ý: Tránh dùng Python 3.14 vì các thư viện C++ như Pygame/PyTorch chưa có pre-built binary wheel trên Windows).*
-- **Phần cứng**: Khuyến nghị có GPU NVIDIA (CUDA 12+) để tăng tốc độ huấn luyện mô hình mạng nơ-ron (CNN).
+| Tệp | Vai trò | Cần viết? |
+|---|---|---|
+| `mario_ppo/wrappers.py` | FrameSkip, GrayResize, ScalarizeReward (+ wrapper riêng của nhóm) | **TODO** |
+| `mario_ppo/model.py` | Mạng actor-critic | **TODO** |
+| `mario_ppo/ppo.py` | GAE, mất mát PPO, vòng cập nhật | **TODO** |
+| `mario_ppo/env.py` | Chuỗi wrapper, chỗ thêm mẹo huấn luyện | có sẵn |
+| `mario_ppo/train.py` | Vòng huấn luyện, nhật ký, checkpoint, video | có sẵn |
+| `mario_ppo/evaluate.py` | Script đánh giá dùng để chấm | có sẵn, không sửa |
+| `configs/default.yaml` | Cấu hình mặc định | sửa tùy ý |
+| `tests/` | Bài kiểm tra công khai | |
 
----
+Gợi ý thứ tự: `test_wrappers` → `test_model` → `test_gae` → `test_ppo` → `test_pipeline`.
 
-## Hướng dẫn thiết lập môi trường
-
-Chọn **một trong hai cách** thiết lập dưới đây:
-
-### Cách 1: Sử dụng `uv` 
-
-`uv` tự động quản lý phiên bản Python, đồng bộ đúng 100% phiên bản dependencies thông qua file `uv.lock`.
-
-1. **Cài đặt `uv`** (nếu máy chưa có):
-   - **Windows (PowerShell)**:
-     ```powershell
-     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-     ```
-   - **macOS / Linux**:
-     ```bash
-     curl -LsSf https://astral.sh/uv/install.sh | sh
-     ```
-
-2. **Khởi tạo và đồng bộ môi trường ảo:**
-   Tại thư mục gốc của dự án, chạy:
-   ```powershell
-   uv sync
-   ```
-   *(Lệnh này sẽ tự động tải Python 3.13 nếu máy chưa có, tạo `.venv` và cài đặt toàn bộ thư viện).*
-
-3. **Chạy thử chương trình:**
-   ```powershell
-   uv run test_mario.py
-   ```
-
----
-
-### Cách 2: Sử dụng `venv` & `pip` 
-
-1. **Tạo môi trường ảo với Python 3.13:**
-   - **Windows (PowerShell)**:
-     ```powershell
-     py -3.13 -m venv .venv
-     ```
-   - **macOS / Linux**:
-     ```bash
-     python3.13 -m venv .venv
-     ```
-
-2. **Kích hoạt môi trường ảo:**
-   - **Windows (PowerShell)**:
-     ```powershell
-     .\.venv\Scripts\Activate.ps1
-     ```
-     *(Nếu gặp lỗi script execution policy, mở PowerShell quyền Admin và chạy: `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`)*
-   - **macOS / Linux**:
-     ```bash
-     source .venv/bin/activate
-     ```
-
-3. **Cài đặt các thư viện từ `requirements.txt`:**
-   ```powershell
-   pip install -r requirements.txt
-   ```
-
-4. *(Tùy chọn cho GPU NVIDIA)*: Cài PyTorch hỗ trợ CUDA để tận dụng GPU:
-   ```powershell
-   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
-   ```
-
-5. **Chạy thử chương trình:**
-   ```powershell
-   python test_mario.py
-   ```
-
----
-
-## Kiểm tra môi trường hoạt động
-
-Chạy script kiểm tra để đảm bảo giao diện game Mario và các phím điều khiển hoạt động trơn tru:
-
-```powershell
-python test_mario.py
+```bash
+pytest -q tests/test_gae.py          # một nhóm bài kiểm tra
+pytest -q -k frameskip               # theo tên
 ```
 
-Nếu hiện `[SUCCESS] Environment test completed successfully!` là thành công
+## Huấn luyện
 
----
-
-## Theo dõi quá trình huấn luyện với TensorBoard
-
-Sau khi bắt đầu train mô hình RL, khởi động TensorBoard để theo dõi reward curve và episode length:
-
-```powershell
-tensorboard --logdir runs
+```bash
+python -m mario_ppo.train                                        # 1-1, cấu hình mặc định
+python -m mario_ppo.train level=1-4 algo.total_steps=8000000 seed=2
+python -m mario_ppo.train algo.num_envs=8 run_dir=runs/thu-nghiem # máy ít lõi
+python -m mario_ppo.train resume=runs/1-1/<run>/checkpoints/step_002000000.pt
 ```
-Mở trình duyệt tại: [http://localhost:6006](http://localhost:6006)
 
----
+Mỗi lần chạy ghi vào `runs/<màn>/<thời điểm>/`:
 
-## Quy định làm việc nhóm trên Git
+| Tệp | Nội dung |
+|---|---|
+| `config.yaml` | cấu hình đã dùng |
+| `progress.csv` | mỗi lần cập nhật: sps, lr, policy_loss, value_loss, entropy, approx_kl, clipfrac, ep_return, x_pos, flag_rate (100 lượt gần nhất) |
+| `evals.csv` | mỗi checkpoint: flag_rate của 5 lượt đánh giá |
+| `checkpoints/step_*.pt` | trọng số, optimizer, số bước, cấu hình |
+| `videos/step_*.mp4` | lượt tốt nhất ở mỗi checkpoint |
 
-1. **Tuyệt đối không commit**:
-   - Thư mục môi trường ảo `.venv/`
-   - File logs huấn luyện `runs/`, `logs/`
-   - File model checkpoint dung lượng lớn `*.pth`, `*.pt`, `*.zip`
-   *(Các thư mục này đã được khai báo trong `.gitignore`).*
-2. **Khi thêm thư viện mới**:
-   - Nếu dùng `uv`: Chạy `uv add <ten_thu_vien>` rồi commit cả `pyproject.toml` và `uv.lock`.
-   - Cập nhật lại `requirements.txt` bằng `pip freeze > requirements.txt` hoặc bổ sung thủ công.
+## Đánh giá (giống hệt cách chấm)
+
+```bash
+python -m mario_ppo.evaluate --ckpt runs/1-1/<run>/checkpoints/step_003000000.pt --level 1-1 --episodes 20 --seed 2026 --out ket-qua-1-1.json --video 1-1.mp4
+```
+
+## Thêm mẹo huấn luyện
+
+1. Viết wrapper mới ở cuối `mario_ppo/wrappers.py`.
+2. Bật nó trong khối `if not eval_mode:` của `make_env` (`mario_ppo/env.py`), đọc tham số từ `tricks`.
+3. Thêm khóa tương ứng vào mục `env:` của cấu hình, ví dụ `env.max_no_progress_steps=200`.
+
+Mẹo đặt trong khối này không chạy khi đánh giá, nên không ảnh hưởng đến kết quả chấm.
+
+## Tài liệu của nhóm
+
+| Tệp | Nội dung |
+|---|---|
+| [docs/PLAN.md](docs/PLAN.md) | Kế hoạch 4 tuần, phân công, bảng theo dõi lần chạy, quy trình git |
+| [docs/HUONG_DAN.md](docs/HUONG_DAN.md) | Cài đặt trên Windows, kiến trúc, công thức các hàm TODO, siêu tham số, chẩn đoán |
+| [docs/HUONG_DAN_SPECKIT.md](docs/HUONG_DAN_SPECKIT.md) | Cách dùng spec-kit (`/speckit-*`) trong Claude Code |
+
+Windows: `uv venv --python 3.12` rồi `.venv\Scripts\activate` (cần Visual Studio Build Tools C++ để build `nes-py`).
