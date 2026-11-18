@@ -76,4 +76,4 @@ Mẹo đặt trong khối này không chạy khi đánh giá, nên không ảnh 
 | [docs/HUONG_DAN.md](docs/HUONG_DAN.md) | Cài đặt trên Windows, kiến trúc, công thức các hàm TODO, siêu tham số, chẩn đoán |
 | [docs/HUONG_DAN_SPECKIT.md](docs/HUONG_DAN_SPECKIT.md) | Cách dùng spec-kit (`/speckit-*`) trong Claude Code |
 
-Windows: `uv venv --python 3.12` rồi `.venv\Scripts\activate` (cần Visual Studio Build Tools C++ để build `nes-py`).
+Windows: `uv sync` (cài đúng phiên bản trong `uv.lock`) rồi `.venv\Scripts\activate`. Cần Visual Studio Build Tools C++ để build `nes-py`, và đường dẫn repo không có dấu tiếng Việt.

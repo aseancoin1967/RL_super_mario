@@ -44,7 +44,7 @@ Quy tắc chung:
 
 | Ngày | Việc | Ai |
 |---|---|---|
-| 18–19/11 | Cài Python 3.12 + Build Tools C++, `uv pip install -e .`, chạy `pytest -q` (test fail do TODO là bình thường) | Cả nhóm, mỗi máy |
+| 18–19/11 | Cài `uv` + Build Tools C++, `uv sync`, chạy `pytest -q` (test fail do TODO là bình thường) | Cả nhóm, mỗi máy |
 | 18–19/11 | `/speckit-constitution`, `/speckit-specify` feature 001, clarify, plan, tasks | Một người làm, cả nhóm duyệt |
 | 19–22/11 | Viết module của mình, chạy test tương ứng | A: wrappers, B: model, C: ppo |
 | 22–23/11 | Ghép code, chạy `test_pipeline`, review chéo | Cả nhóm |

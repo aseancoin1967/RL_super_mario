@@ -16,12 +16,12 @@ Mã của thầy cần **Python 3.10–3.12** (máy đang có 3.13, không dùng
 2. Tạo môi trường bằng `uv` (tự tải Python 3.12, repo đã có `.python-version` = 3.12):
 
 ```powershell
-uv venv --python 3.12
+uv sync            # tạo .venv và cài đúng phiên bản ghi trong uv.lock
 .venv\Scripts\activate
-uv pip install torch --index-url https://download.pytorch.org/whl/cpu   # bỏ --index-url nếu dùng GPU CUDA
-uv pip install -e .
-pytest -q          # ban đầu hầu hết test báo NotImplementedError: bình thường
+pytest -q          # ban đầu 34 failed, 1 passed (NotImplementedError): bình thường
 ```
+
+Repo có `uv.lock` để cả nhóm dùng **cùng phiên bản** thư viện. Khi thêm hoặc đổi thư viện: sửa `pyproject.toml`, chạy `uv lock`, rồi commit cả `pyproject.toml` và `uv.lock`. Torch trong lock lấy từ PyPI: trên Windows là bản CPU. Máy có GPU NVIDIA muốn dùng CUDA thì sau `uv sync` chạy thêm `uv pip install torch --index-url https://download.pytorch.org/whl/cu128` (lưu ý lần `uv sync` sau sẽ đưa về bản CPU).
 
 Ghi chú: `numpy<2` là bắt buộc (nes-py 8.2.1 tràn số với NumPy 2), đã ghim trong `pyproject.toml`.
 
