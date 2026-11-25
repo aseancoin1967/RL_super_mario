@@ -63,11 +63,11 @@ Không có task nền: kho mã khởi đầu đã có `env.py`, `train.py`, `eva
 
 **Independent Test**: `pytest -q tests/test_model.py` → 5 passed; dùng ảnh ngẫu nhiên, không cần trò chơi.
 
-- [ ] T011 [P] [US2] (B) Chạy `pytest -q tests/test_model.py`, xác nhận 5 bài fail với `NotImplementedError` (đỏ)
-- [ ] T012 [US2] (B) Cài `ActorCritic.__init__` trong mario_ppo/model.py: xóa dòng `raise`; thân `nn.Sequential` gồm `_init(Conv2d(in_channels, 32, 8, stride=4))`, ReLU, `_init(Conv2d(32, 64, 4, stride=2))`, ReLU, `_init(Conv2d(64, 64, 3, stride=1))`, ReLU, Flatten, `_init(Linear(64*7*7, 512))`, ReLU (gain mặc định √2); `self.policy = _init(Linear(512, n_actions), gain=0.01)`; `self.value = _init(Linear(512, 1), gain=1.0)` (research R4, R5)
-- [ ] T013 [US2] (B) Cài `ActorCritic.forward` trong mario_ppo/model.py: `x = obs.float() / 255.0` → thân → trả `(self.policy(h), self.value(h).squeeze(-1))`; không nhận tham số nào ngoài `obs` (constitution II)
-- [ ] T014 [US2] (B) Chạy `pytest -q tests/test_model.py` → 5 passed (shape, số hành động/kênh khác, `act`, phân phối ban đầu gần đều, gradient tới mọi tham số)
-- [ ] T015 [US2] (B) Chạy `git diff -- mario_ppo/model.py`, xác nhận chỉ thân `__init__` và `forward` đổi; `_init`, `act`, chữ ký `ActorCritic(n_actions, in_channels=4)` giữ nguyên (constitution VII); tự đọc lại; commit trên nhánh của B
+- [X] T011 [P] [US2] (B) Chạy `pytest -q tests/test_model.py`, xác nhận 5 bài fail với `NotImplementedError` (đỏ)
+- [X] T012 [US2] (B) Cài `ActorCritic.__init__` trong mario_ppo/model.py: xóa dòng `raise`; thân `nn.Sequential` gồm `_init(Conv2d(in_channels, 32, 8, stride=4))`, ReLU, `_init(Conv2d(32, 64, 4, stride=2))`, ReLU, `_init(Conv2d(64, 64, 3, stride=1))`, ReLU, Flatten, `_init(Linear(64*7*7, 512))`, ReLU (gain mặc định √2); `self.policy = _init(Linear(512, n_actions), gain=0.01)`; `self.value = _init(Linear(512, 1), gain=1.0)` (research R4, R5)
+- [X] T013 [US2] (B) Cài `ActorCritic.forward` trong mario_ppo/model.py: `x = obs.float() / 255.0` → thân → trả `(self.policy(h), self.value(h).squeeze(-1))`; không nhận tham số nào ngoài `obs` (constitution II)
+- [X] T014 [US2] (B) Chạy `pytest -q tests/test_model.py` → 5 passed (shape, số hành động/kênh khác, `act`, phân phối ban đầu gần đều, gradient tới mọi tham số)
+- [X] T015 [US2] (B) Chạy `git diff -- mario_ppo/model.py`, xác nhận chỉ thân `__init__` và `forward` đổi; `_init`, `act`, chữ ký `ActorCritic(n_actions, in_channels=4)` giữ nguyên (constitution VII); tự đọc lại; commit trên nhánh của B
 
 **Checkpoint**: US2 xong, 5/5.
 
@@ -185,6 +185,8 @@ bắt đầu lần chạy 1-1 dài để biết ngân sách thời gian từng m
 ## Notes
 
 - Không sửa `tests/`, `mario_ppo/evaluate.py`, `mario_ppo/env.py`, `mario_ppo/train.py`, `configs/default.yaml`.
+  Ngoại lệ đã thống nhất (2026-11-25): `train.py` dùng `spawn` khi hệ điều hành không có `forkserver` (Windows),
+  PR #2 `huyhung-fix-spawn`. Thiếu bản sửa này thì `test_pipeline.py` fail trên Windows dù code đúng.
 - Code do AI viết: người phụ trách MUST đọc hiểu từng dòng trước khi tick `[X]` (constitution III).
 - Chỉ tick `[X]` task của mình, và chỉ khi test tương ứng đã qua. `git pull` trước khi sửa `tasks.md` để tránh conflict.
 - SC-005 (vấn đáp): trước buổi review, mỗi người tự trả lời được: vì sao xếp chồng 4 khung, terminated khác truncated thế nào trong GAE, vì sao cắt tỉ số xác suất.
