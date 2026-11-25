@@ -185,6 +185,8 @@ bắt đầu lần chạy 1-1 dài để biết ngân sách thời gian từng m
 ## Notes
 
 - Không sửa `tests/`, `mario_ppo/evaluate.py`, `mario_ppo/env.py`, `mario_ppo/train.py`, `configs/default.yaml`.
+  Ngoại lệ đã thống nhất (2026-11-25): `train.py` dùng `spawn` khi hệ điều hành không có `forkserver` (Windows),
+  PR #2 `huyhung-fix-spawn`. Thiếu bản sửa này thì `test_pipeline.py` fail trên Windows dù code đúng.
 - Code do AI viết: người phụ trách MUST đọc hiểu từng dòng trước khi tick `[X]` (constitution III).
 - Chỉ tick `[X]` task của mình, và chỉ khi test tương ứng đã qua. `git pull` trước khi sửa `tasks.md` để tránh conflict.
 - SC-005 (vấn đáp): trước buổi review, mỗi người tự trả lời được: vì sao xếp chồng 4 khung, terminated khác truncated thế nào trong GAE, vì sao cắt tỉ số xác suất.
