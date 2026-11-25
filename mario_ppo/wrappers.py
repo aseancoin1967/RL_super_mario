@@ -137,7 +137,27 @@ class FrameSkip(gym.Wrapper):
         self.skip = skip
 
     def step(self, action):
-        raise NotImplementedError("TODO: FrameSkip.step")
+        total_reward = 0.0  # sẽ cộng dồn phần thưởng véc-tơ qua các khung
+        second_last = None  # khung áp chót (để max-pool chống nhấp nháy NES)
+
+        for i in range(self.skip):
+            obs, reward, terminated, truncated, info = self.env.step(action)
+            total_reward = total_reward + reward  # cộng dồn véc-tơ thưởng (numpy tự broadcast)
+
+            # Lưu lại 2 khung cuối để max-pool
+            if i == self.skip - 2:      # khung áp chót
+                second_last = obs
+            last = obs                  # khung cuối cùng luôn được cập nhật
+
+            if terminated or truncated:  # Mario chết hoặc hết giờ → dừng ngay
+                break
+
+        # Chống nhấp nháy sprite: lấy max từng pixel của 2 khung cuối
+        if second_last is not None:
+            obs = np.maximum(second_last, last)
+        # Nếu chỉ chạy được 1 khung (i=0), second_last=None → trả obs = last (khung duy nhất)
+
+        return obs, np.asarray(total_reward, dtype=np.float32), terminated, truncated, info
 
 
 class GrayResize(gym.ObservationWrapper):
@@ -151,10 +171,15 @@ class GrayResize(gym.ObservationWrapper):
     def __init__(self, env, size=84):
         super().__init__(env)
         self.size = size
-        raise NotImplementedError("TODO: GrayResize.__init__ (đặt self.observation_space)")
+        # Cập nhật observation_space cho đúng shape mới (size, size) ảnh xám
+        self.observation_space = gym.spaces.Box(0, 255, (size, size), dtype=np.uint8)
 
     def observation(self, obs):
-        raise NotImplementedError("TODO: GrayResize.observation")
+        # 1. RGB → xám theo độ sáng (luminance): Y = 0.299R + 0.587G + 0.114B
+        gray = cv2.cvtColor(obs, cv2.COLOR_RGB2GRAY)
+        # 2. Thu nhỏ về (size, size), dùng INTER_AREA cho downscale chất lượng tốt
+        resized = cv2.resize(gray, (self.size, self.size), interpolation=cv2.INTER_AREA)
+        return resized
 
 
 class ScalarizeReward(gym.Wrapper):
@@ -168,10 +193,23 @@ class ScalarizeReward(gym.Wrapper):
 
     def __init__(self, env, weights):
         super().__init__(env)
-        raise NotImplementedError("TODO: ScalarizeReward.__init__")
+        # Lấy số mục tiêu từ reward_space (hoặc mặc định 5 nếu không có)
+        n_obj = getattr(env.unwrapped, 'reward_space', None)
+        n_obj = n_obj.shape[0] if n_obj is not None else 5
+        # Kiểm tra số trọng số phải khớp số mục tiêu
+        if len(weights) != n_obj:
+            raise ValueError(
+                f"Số trọng số ({len(weights)}) khác số mục tiêu ({n_obj})"
+            )
+        self.weights = np.array(weights, dtype=np.float32)
 
     def step(self, action):
-        raise NotImplementedError("TODO: ScalarizeReward.step")
+        obs, reward_vec, terminated, truncated, info = self.env.step(action)
+        # Lưu véc-tơ thưởng gốc vào info để phân tích sau
+        info["vector_reward"] = reward_vec
+        # Tính tích vô hướng w · r → số thực
+        reward = float(np.dot(self.weights, reward_vec))
+        return obs, reward, terminated, truncated, info
 
 
 # ---------------------------------------------------------------------------------------------------------

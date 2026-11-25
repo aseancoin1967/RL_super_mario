@@ -27,7 +27,7 @@ Ngày dưới đây tính từ khi bắt đầu (18/11/2026). **Chỉnh lại th
 
 | Vai trò | Thành viên | Module tuần 1 | Máy từ tuần 2 | Phần báo cáo |
 |---|---|---|---|---|
-| **A: Môi trường & đánh giá** | _(điền tên)_ | `wrappers.py` (FrameSkip, GrayResize, ScalarizeReward) + wrapper mẹo huấn luyện | Máy 2: chạy thử chọn màn thưởng, rồi phân tích thất bại | Cài đặt (wrappers), Phân tích thất bại |
+| **A: Môi trường & đánh giá** | Đạt | `wrappers.py` (FrameSkip, GrayResize, ScalarizeReward) + wrapper mẹo huấn luyện | Máy 2: chạy thử chọn màn thưởng, rồi phân tích thất bại | Cài đặt (wrappers), Phân tích thất bại |
 | **B: Mạng & huấn luyện** | _(điền tên)_ | `model.py` (ActorCritic) + `test_pipeline` | Máy 1: lần chạy chính 1-1, rồi màn thưởng | Thiết lập huấn luyện, Đường cong học |
 | **C: Thuật toán PPO & thí nghiệm** | _(điền tên)_ | `ppo.py` (GAE, các loss, ppo_update) | Máy 3: cấu hình thay thế 1-1, rồi thí nghiệm so sánh | Cài đặt (PPO), Thí nghiệm so sánh, slide |
 
