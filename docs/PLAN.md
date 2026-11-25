@@ -52,14 +52,18 @@ Quy tắc chung:
 
 Đầu ra: `pytest` 35/35 (chụp màn hình cho báo cáo), tốc độ từng máy, bảng ngân sách thời gian chạy.
 
+**Trạng thái**: 35/35 đạt ngày 25/11 (PR #6 merge), trễ 1 ngày so với mốc. Việc chạy thử 200k bước trên mỗi máy dời sang đầu tuần 2.
+
 ### Tuần 2 (25/11 – 1/12): Màn 1-1. Mốc: checkpoint 1-1 đạt flag_rate ≥ 0.8
+
+Chi tiết và task từng người: [specs/002-train-1-1/](../specs/002-train-1-1/) ([tasks.md](../specs/002-train-1-1/tasks.md)). Do tuần 1 trễ 1 ngày: 25–26/11 chạy thử 200k bước trên mỗi máy rồi khởi chạy R01, R02. Các mốc còn lại của tuần giữ nguyên.
 
 | Việc | Ai / Máy |
 |---|---|
-| Lần chạy chính 1-1: `configs/default.yaml`, 5M bước, seed 1 | B / Máy 1 |
-| Cấu hình thay thế 1-1 (vd. thêm `NoProgressTruncation` hoặc `right_only`), 5M bước | C / Máy 3 |
-| Viết wrapper mẹo huấn luyện; script vẽ đường cong từ `progress.csv`; script histogram x cuối lượt từ JSON | A, C |
-| Theo dõi mỗi checkpoint 500k: `evals.csv` + video. **Giữa tuần**: nếu sau 1M bước x trung bình chưa tăng rõ, dừng lại soát pipeline | B, C |
+| Lần chạy chính 1-1 (R01): `configs/default.yaml`, 5M bước, seed 1. Nếu xong 5M chưa đạt 0.8 mà còn tăng thì chạy tiếp tới tối đa 8M ([spec 002](../specs/002-train-1-1/spec.md) FR-005, [research R3](../specs/002-train-1-1/research.md)) | B / Máy nhanh nhất |
+| Cấu hình thay thế 1-1 (R02): `configs/1-1-tricks.yaml` = `NoProgressTruncation(200)` + `FlagBonus(5)`, 5M bước. Đổi 2 yếu tố vì đây là phương án dự phòng, không phải thí nghiệm so sánh ([plan 002](../specs/002-train-1-1/plan.md)) | C / Máy nhanh thứ hai |
+| Viết 2 wrapper mẹo + `tests/test_tricks.py` (viết test trước) + bật trong `env.py` + `configs/1-1-tricks.yaml` ([tasks 002](../specs/002-train-1-1/tasks.md) T010–T016). Script vẽ đường cong và histogram x chuyển sang tuần 3 (feature 004) | A |
+| Theo dõi mỗi checkpoint 500k: `evals.csv` + video. **Mốc 1M bước**: nếu x trung bình (cột `x_pos` của `progress.csv`) < 600 thì dừng lại soát pipeline ([research R4](../specs/002-train-1-1/research.md)) | B, C |
 | Cuối tuần: chạy thử 1M bước (chuyển giao từ checkpoint 1-1 tốt nhất) trên 2–3 màn ứng viên: 2-1, 3-1, 6-1 hoặc 1-2. **Chọn màn thưởng** có x trung bình xa nhất so với độ dài màn | A / Máy 2 |
 | Chạy `evaluate.py` 20 lượt trên checkpoint 1-1 tốt nhất | B |
 
@@ -68,7 +72,7 @@ Quy tắc chung:
 | Việc | Ai / Máy |
 |---|---|
 | Huấn luyện màn thưởng, khởi tạo từ checkpoint 1-1 (ghi rõ trong báo cáo), ngân sách ≤ 10M bước | B / Máy 1 |
-| Thí nghiệm so sánh: chỉ đổi **một** yếu tố (gợi ý γ = 0.9 và 0.99 trên 1-1), **2 seed** mỗi cấu hình, 2–3M bước mỗi lần. Viết giả thuyết **trước** khi chạy | C / Máy 3 (và Máy 2 khi rảnh) |
+| Thí nghiệm so sánh: chỉ đổi **một** yếu tố (gợi ý γ = 0.9 và 0.99 trên 1-1), **2 seed** mỗi cấu hình, 2–3M bước mỗi lần. Viết giả thuyết **trước** khi chạy. Script vẽ đường cong từ `progress.csv` và histogram x cuối lượt từ JSON (feature 004) | C / Máy 3 (và Máy 2 khi rảnh) |
 | Phân tích thất bại màn thưởng: Mario chết ở đâu (histogram x), xem video, đề xuất mẹo | A / Máy 2 |
 | (Tùy chọn) Màn ngoài danh sách để lấy điểm thưởng, chỉ khi màn thưởng đã ổn | Máy rảnh |
 
@@ -97,7 +101,7 @@ Quy tắc chung:
 | Mã | Màn | Thay đổi so với default | Seed | Bước | Máy | Bước/giây | flag_rate (20 lượt) | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | R01 | 1-1 | (không) | 1 | 5M | Máy 1 | | | baseline |
-| R02 | 1-1 | | 1 | 5M | Máy 3 | | | |
+| R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5M | Máy 3 | | | dự phòng |
 | | | | | | | | | |
 
 ---
@@ -117,7 +121,7 @@ Quy tắc chung:
 | Không cài được `nes-py` trên Windows | Lỗi build C++ khi `pip install -e .` | Cài VS Build Tools (C++); nếu vẫn lỗi, dùng WSL2 Ubuntu hoặc Colab (`!pip install -q -e .`) |
 | Môi trường Mario crash khi `reset()` | `OSError: access violation reading 0x...` | Đường dẫn repo/`.venv` có dấu tiếng Việt: chuyển repo sang thư mục chỉ có ký tự ASCII rồi tạo lại `.venv` |
 | Máy chậm (< 100 bước/giây) | Tốc độ đo ở tuần 1 | Giảm `num_envs`; dồn lần chạy dài cho máy nhanh nhất; dùng Colab/Kaggle cho lần chạy phụ |
-| 1-1 không học sau 1M bước | x trung bình không tăng | Soát lại GAE, dấu loss, chuẩn hóa ảnh; xem video; thử `right_only` |
+| 1-1 không học sau 1M bước | x trung bình < 600 | Soát lại GAE, dấu loss, chuẩn hóa ảnh; xem video; thử `right_only` |
 | Màn thưởng quá khó | flag_rate ≈ 0 sau 3–4M bước | Đổi sang màn ứng viên khác từ lần chạy thử tuần 2; thêm mẹo `NoProgressTruncation` |
 | Một người bận, chậm tiến độ | Task trong `tasks.md` không được tick | Báo trong buổi họp; người khác nhận phần đó; ghi rõ trong mục Phân công |
 

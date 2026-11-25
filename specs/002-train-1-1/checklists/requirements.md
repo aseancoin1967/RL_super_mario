@@ -35,4 +35,4 @@
   FR-017 → sửa lỗi `forkserver` trong feature 001 bằng PR riêng. Ghi ở mục Clarifications của spec.
 - Ngoại lệ có chủ ý: spec nhắc `if not eval_mode:`, `info`, tên tệp kết quả `ket-qua-1-1.json` vì đề bài và
   constitution (I, II, V) quy định đúng các tên đó; đây là ranh giới quy định, không phải lựa chọn cài đặt.
-- Các ngưỡng số (200 bước, thưởng 15, x = 600) là mặc định có lý do, ghi ở Assumptions; plan được chỉnh.
+- Các ngưỡng số (200 bước, thưởng 5, x = 600) là mặc định có lý do, ghi ở Assumptions; plan được chỉnh.
