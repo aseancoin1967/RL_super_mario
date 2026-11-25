@@ -30,10 +30,24 @@ class ActorCritic(nn.Module):
 
     def __init__(self, n_actions, in_channels=4):
         super().__init__()
-        raise NotImplementedError("TODO: ActorCritic.__init__ (thân CNN, self.policy, self.value)")
+        # Thân Nature-CNN dùng chung cho actor và critic: (C, 84, 84) -> 512 đặc trưng.
+        # Kích thước không gian: 84 -(8, s4)-> 20 -(4, s2)-> 9 -(3, s1)-> 7, nên Flatten ra 64 * 7 * 7 = 3136.
+        self.body = nn.Sequential(
+            _init(nn.Conv2d(in_channels, 32, kernel_size=8, stride=4)), nn.ReLU(),
+            _init(nn.Conv2d(32, 64, kernel_size=4, stride=2)), nn.ReLU(),
+            _init(nn.Conv2d(64, 64, kernel_size=3, stride=1)), nn.ReLU(),
+            nn.Flatten(),
+            _init(nn.Linear(64 * 7 * 7, 512)), nn.ReLU(),
+        )
+        # gain 0,01: logits ban đầu gần 0 -> chính sách gần đều, khám phá tốt lúc đầu.
+        self.policy = _init(nn.Linear(512, n_actions), gain=0.01)
+        # gain 1: giá trị ban đầu cỡ đơn vị, không bị nén về 0 như đầu chính sách.
+        self.value = _init(nn.Linear(512, 1), gain=1.0)
 
     def forward(self, obs):
-        raise NotImplementedError("TODO: ActorCritic.forward")
+        # uint8 [0, 255] -> float [0, 1]; mạng chỉ nhìn khung hình (không RAM, tọa độ hay info).
+        h = self.body(obs.float() / 255.0)
+        return self.policy(h), self.value(h).squeeze(-1)
 
     @torch.no_grad()
     def act(self, obs):
