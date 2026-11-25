@@ -22,9 +22,9 @@ rồi chạy lại sau mỗi hàm cho tới khi qua (xanh). Không viết thêm 
 
 **Purpose**: môi trường chạy được và test đang fail đúng chỗ TODO.
 
-- [ ] T001 (cả nhóm) Kiểm tra đường dẫn repo chỉ có ký tự ASCII, chạy `uv sync` rồi `.venv\Scripts\activate` theo docs/HUONG_DAN.md mục 1
-- [ ] T002 (cả nhóm) Chuyển sang nhánh cá nhân, `git pull origin main`, đặt `.specify/feature.json` = `{"feature_directory":"specs/001-implement-ppo-todos"}` (tệp này không commit)
-- [ ] T003 (cả nhóm) Chạy `pytest -q` ở thư mục gốc, xác nhận 34 failed, 1 passed, lỗi là `NotImplementedError` (không phải lỗi import hay cài đặt)
+- [X] T001 (cả nhóm) Kiểm tra đường dẫn repo chỉ có ký tự ASCII, chạy `uv sync` rồi `.venv\Scripts\activate` theo docs/HUONG_DAN.md mục 1
+- [X] T002 (cả nhóm) Chuyển sang nhánh cá nhân, `git pull origin main`, đặt `.specify/feature.json` = `{"feature_directory":"specs/001-implement-ppo-todos"}` (tệp này không commit)
+- [X] T003 (cả nhóm) Chạy `pytest -q` ở thư mục gốc, xác nhận 34 failed, 1 passed, lỗi là `NotImplementedError` (không phải lỗi import hay cài đặt)
 
 ---
 
@@ -45,13 +45,13 @@ Không có task nền: kho mã khởi đầu đã có `env.py`, `train.py`, `eva
 
 **Independent Test**: `pytest -q tests/test_wrappers.py` → 7 passed; không cần model hay ppo.
 
-- [ ] T004 [P] [US1] (A) Chạy `pytest -q tests/test_wrappers.py`, xác nhận 7 bài fail với `NotImplementedError` (đỏ)
-- [ ] T005 [US1] (A) Cài `FrameSkip.step` trong mario_ppo/wrappers.py: lặp `self.env.step(action)` tối đa `self.skip` lần, dừng khi `terminated or truncated`; cộng dồn phần thưởng thành `np.float32` cùng shape; giữ hai quan sát cuối, trả `np.maximum` của chúng (một khung thì trả khung đó); trả `terminated, truncated, info` của khung cuối (research R1)
-- [ ] T006 [US1] (A) Chạy `pytest -q -k frameskip` → 3 passed
-- [ ] T007 [US1] (A) Cài `GrayResize.__init__` (đặt `self.observation_space = Box(0, 255, (size, size), np.uint8)`, xóa dòng `raise`) và `GrayResize.observation` (`cv2.cvtColor(obs, cv2.COLOR_RGB2GRAY)` → `cv2.resize(..., (size, size), interpolation=cv2.INTER_AREA)` → `uint8`) trong mario_ppo/wrappers.py (research R2)
-- [ ] T008 [US1] (A) Chạy `pytest -q -k grayresize` → 2 passed
-- [ ] T009 [US1] (A) Cài `ScalarizeReward.__init__` (lưu `np.asarray(weights, np.float32)`; số thành phần = `env.unwrapped.reward_space.shape[0]` nếu có, ngược lại 5; sai thì `ValueError`) và `ScalarizeReward.step` (trả `float(np.dot(w, r_vec))`, gán `info["vector_reward"] = r_vec`) trong mario_ppo/wrappers.py (research R3)
-- [ ] T010 [US1] (A) Chạy `pytest -q -k scalarize` → 2 passed, rồi `pytest -q tests/test_wrappers.py` → 7 passed; tự đọc lại từng dòng; commit trên nhánh của A
+- [X] T004 [P] [US1] (A) Chạy `pytest -q tests/test_wrappers.py`, xác nhận 7 bài fail với `NotImplementedError` (đỏ)
+- [X] T005 [US1] (A) Cài `FrameSkip.step` trong mario_ppo/wrappers.py: lặp `self.env.step(action)` tối đa `self.skip` lần, dừng khi `terminated or truncated`; cộng dồn phần thưởng thành `np.float32` cùng shape; giữ hai quan sát cuối, trả `np.maximum` của chúng (một khung thì trả khung đó); trả `terminated, truncated, info` của khung cuối (research R1)
+- [X] T006 [US1] (A) Chạy `pytest -q -k frameskip` → 3 passed
+- [X] T007 [US1] (A) Cài `GrayResize.__init__` (đặt `self.observation_space = Box(0, 255, (size, size), np.uint8)`, xóa dòng `raise`) và `GrayResize.observation` (`cv2.cvtColor(obs, cv2.COLOR_RGB2GRAY)` → `cv2.resize(..., (size, size), interpolation=cv2.INTER_AREA)` → `uint8`) trong mario_ppo/wrappers.py (research R2)
+- [X] T008 [US1] (A) Chạy `pytest -q -k grayresize` → 2 passed
+- [X] T009 [US1] (A) Cài `ScalarizeReward.__init__` (lưu `np.asarray(weights, np.float32)`; số thành phần = `env.unwrapped.reward_space.shape[0]` nếu có, ngược lại 5; sai thì `ValueError`) và `ScalarizeReward.step` (trả `float(np.dot(w, r_vec))`, gán `info["vector_reward"] = r_vec`) trong mario_ppo/wrappers.py (research R3)
+- [X] T010 [US1] (A) Chạy `pytest -q -k scalarize` → 2 passed, rồi `pytest -q tests/test_wrappers.py` → 7 passed; tự đọc lại từng dòng; commit trên nhánh của A
 
 **Checkpoint**: US1 xong, 7/7.
 
