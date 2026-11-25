@@ -55,3 +55,5 @@ Thumbs.db
 .claude/settings.local.json
 # spec-kit: active feature is per-machine
 .specify/feature.json
+# locally saved files and docs
+local_notes/
