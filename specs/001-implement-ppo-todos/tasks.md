@@ -79,15 +79,15 @@ Không có task nền: kho mã khởi đầu đã có `env.py`, `train.py`, `eva
 
 **Independent Test**: `pytest -q tests/test_gae.py tests/test_ppo.py` → 18 passed; dữ liệu tính tay.
 
-- [ ] T016 [P] [US3] (C) Chạy `pytest -q tests/test_gae.py tests/test_ppo.py`, xác nhận 18 bài fail với `NotImplementedError` (đỏ)
-- [ ] T017 [US3] (C) Cài `compute_gae` trong mario_ppo/ppo.py: bản sao `truncated`, `final_values`; ở `t = T−1`, cột chưa terminated/truncated → đặt truncated = 1, final_values = `last_value`; duyệt ngược `t = T−1 … 0` vector hóa trên N: `V_next = where(trunc_t, final_values_t, values_{t+1})`, `δ = r + γ(1−term)V_next − v`, `A_t = δ + γλ(1−term)(1−trunc)A_{t+1}`; trả `(A, A + values)`; không sửa tensor đầu vào (research R6)
-- [ ] T018 [US3] (C) Chạy `pytest -q tests/test_gae.py` → 8 passed
-- [ ] T019 [US3] (C) Cài `clipped_policy_loss`, `value_loss` (cả bản cắt khi `old_values` và `clip` khác `None`, không hệ số 1/2) và `approx_kl_and_clipfrac` (`ratio = exp(log_ratio)`, `approx_kl = mean((ratio−1) − log_ratio)`, `clipfrac = mean(|ratio−1| > clip)`, trong `torch.no_grad()`, trả `float`) trong mario_ppo/ppo.py (research R7)
-- [ ] T020 [US3] (C) Chạy `pytest -q -k "clipped_policy_loss or value_loss or diagnostics"` → 5 passed
-- [ ] T021 [US3] (C) Cài `ppo_loss` trong mario_ppo/ppo.py: đọc `cfg` bằng thuộc tính; `log_ratio = new_logp − batch["old_logp"]`; nếu `cfg.norm_adv` thì chuẩn hóa lợi thế trên mini-batch với `std(unbiased=False) + 1e-8`; `returns` giữ nguyên; `loss = policy_loss + cfg.vf_coef·value_loss − cfg.ent_coef·entropy.mean()`; bản cắt giá trị khi `cfg.clip_vloss` với `clip = cfg.clip_coef`; trả `(loss, {policy_loss, value_loss, entropy, approx_kl, clipfrac})` dạng `float` (research R7, R8, R10)
-- [ ] T022 [US3] (C) Chạy `pytest -q -k total_loss` → 3 passed
-- [ ] T023 [US3] (C) Cài `ppo_update` trong mario_ppo/ppo.py: `cfg.update_epochs` epoch; mỗi epoch `torch.randperm(B, device=...)` chia `cfg.num_minibatches` mảnh; mỗi mảnh `model(obs)` → `Categorical(logits=...)` → `new_logp`, `entropy` → `ppo_loss` → `zero_grad` → `backward` → `clip_grad_norm_(model.parameters(), cfg.max_grad_norm)` → `step`; sau mỗi epoch dừng nếu `cfg.target_kl is not None` và KL trung bình epoch > `target_kl`; trả trung bình stats + `minibatch_updates` (research R9)
-- [ ] T024 [US3] (C) Chạy `pytest -q tests/test_ppo.py` → 10 passed, rồi `pytest -q tests/test_gae.py tests/test_ppo.py` → 18 passed; tự đọc lại; commit trên nhánh của C
+- [X] T016 [P] [US3] (C) Chạy `pytest -q tests/test_gae.py tests/test_ppo.py`, xác nhận 18 bài fail với `NotImplementedError` (đỏ)
+- [X] T017 [US3] (C) Cài `compute_gae` trong mario_ppo/ppo.py: bản sao `truncated`, `final_values`; ở `t = T−1`, cột chưa terminated/truncated → đặt truncated = 1, final_values = `last_value`; duyệt ngược `t = T−1 … 0` vector hóa trên N: `V_next = where(trunc_t, final_values_t, values_{t+1})`, `δ = r + γ(1−term)V_next − v`, `A_t = δ + γλ(1−term)(1−trunc)A_{t+1}`; trả `(A, A + values)`; không sửa tensor đầu vào (research R6)
+- [X] T018 [US3] (C) Chạy `pytest -q tests/test_gae.py` → 8 passed
+- [X] T019 [US3] (C) Cài `clipped_policy_loss`, `value_loss` (cả bản cắt khi `old_values` và `clip` khác `None`, không hệ số 1/2) và `approx_kl_and_clipfrac` (`ratio = exp(log_ratio)`, `approx_kl = mean((ratio−1) − log_ratio)`, `clipfrac = mean(|ratio−1| > clip)`, trong `torch.no_grad()`, trả `float`) trong mario_ppo/ppo.py (research R7)
+- [X] T020 [US3] (C) Chạy `pytest -q -k "clipped_policy_loss or value_loss or diagnostics"` → 5 passed
+- [X] T021 [US3] (C) Cài `ppo_loss` trong mario_ppo/ppo.py: đọc `cfg` bằng thuộc tính; `log_ratio = new_logp − batch["old_logp"]`; nếu `cfg.norm_adv` thì chuẩn hóa lợi thế trên mini-batch với `std(unbiased=False) + 1e-8`; `returns` giữ nguyên; `loss = policy_loss + cfg.vf_coef·value_loss − cfg.ent_coef·entropy.mean()`; bản cắt giá trị khi `cfg.clip_vloss` với `clip = cfg.clip_coef`; trả `(loss, {policy_loss, value_loss, entropy, approx_kl, clipfrac})` dạng `float` (research R7, R8, R10)
+- [X] T022 [US3] (C) Chạy `pytest -q -k total_loss` → 3 passed
+- [X] T023 [US3] (C) Cài `ppo_update` trong mario_ppo/ppo.py: `cfg.update_epochs` epoch; mỗi epoch `torch.randperm(B, device=...)` chia `cfg.num_minibatches` mảnh; mỗi mảnh `model(obs)` → `Categorical(logits=...)` → `new_logp`, `entropy` → `ppo_loss` → `zero_grad` → `backward` → `clip_grad_norm_(model.parameters(), cfg.max_grad_norm)` → `step`; sau mỗi epoch dừng nếu `cfg.target_kl is not None` và KL trung bình epoch > `target_kl`; trả trung bình stats + `minibatch_updates` (research R9)
+- [X] T024 [US3] (C) Chạy `pytest -q tests/test_ppo.py` → 10 passed, rồi `pytest -q tests/test_gae.py tests/test_ppo.py` → 18 passed; tự đọc lại; commit trên nhánh của C
 
 **Checkpoint**: US3 xong, 18/18.
 
