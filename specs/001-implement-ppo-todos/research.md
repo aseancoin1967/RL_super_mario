@@ -99,3 +99,38 @@ ghi: quyết định, lý do, phương án khác. Tệp này là nguồn cho m�
   truy cập thuộc tính, chỉ OmegaConf hỗ trợ `[]`.
 - **Alternatives considered**: `getattr(cfg, k, mặc_định)` cho khóa tùy chọn: chỉ cần nếu sau này thêm khóa mới
   vào cấu hình mà test không có.
+
+## Lỗi đã gặp (B)
+
+Phần `model.py` (ActorCritic) không gặp lỗi đáng kể: `pytest -q tests/test_model.py` → 5 passed. Các lỗi dưới đây
+gặp khi ghép và chạy pipeline trên Windows.
+
+### 1. `train.py` không tạo được môi trường song song trên Windows
+
+- **Hiện tượng**: `ValueError: cannot find context for 'forkserver'` khi `train.py` tạo `AsyncVectorEnv`; hai bài
+  trong `tests/test_pipeline.py` fail vì lỗi này, không phải vì code của nhóm.
+- **Nguyên nhân**: mã khởi đầu viết cứng `context="forkserver"`. Windows chỉ có cách khởi tạo tiến trình `spawn`
+  (`multiprocessing.get_all_start_methods()` trả về `['spawn']`); Linux/macOS mới có `forkserver`.
+- **Cách sửa** (PR #2, chỉ sửa `_make_vec_env` trong `mario_ppo/train.py`): dùng `forkserver` nếu hệ điều hành có,
+  ngược lại dùng `spawn`. Trên Linux (máy chấm) hành vi giữ nguyên như bản gốc; `evaluate.py` không dùng hàm này.
+- **Kiểm chứng**: sau khi sửa, hai bài pipeline chuyển sang fail ở `compute_gae` (chưa cài lúc đó) thay vì lỗi
+  `forkserver`; khi PPO của C merge, `pytest -q` → 35 passed trên Windows.
+
+### 2. Lệnh `pytest` báo `uv trampoline failed to canonicalize script path`
+
+- **Hiện tượng**: sau khi kích hoạt `.venv`, gõ `pytest -q` báo lỗi trên ngay, trong khi `python` vẫn chạy bình thường.
+- **Nguyên nhân**: `.venv` được tạo khi repo còn ở `E:\projects\RL_super_mario`, sau đó repo được chuyển sang
+  `E:\BTL_RL\RL_super_mario`. Các tệp `.exe` trong `.venv\Scripts\` (như `pytest.exe`) do uv tạo ra ghi cứng đường
+  dẫn tuyệt đối tới `python.exe` cũ, nên không chạy được ở chỗ mới.
+- **Cách sửa**: gọi qua `python -m pytest -q`, `python -m mario_ppo.train ...` (`python.exe` không bị ảnh hưởng);
+  hoặc chạy `uv sync --reinstall` để uv tạo lại các tệp `.exe` theo đường dẫn mới.
+- **Bài học**: tạo `.venv` sau khi đã đặt repo ở chỗ cố định; nếu chuyển repo thì tạo lại `.venv`.
+
+### 3. Nhầm cỡ phần thưởng khi thiết kế mẹo chạm cờ (feature 002)
+
+- **Hiện tượng**: bản nháp spec 002 đặt thưởng chạm cờ 15 với lý do "cùng cỡ phạt chết".
+- **Nguyên nhân**: `mo-supermario-v0` đã co giãn phần thưởng theo hệ số 5/150, nên phạt chết thực tế chỉ khoảng
+  −25·5/150 ≈ −0,83 (nhân trọng số 2 thành ≈ −1,67), và cả màn 1-1 cho khoảng 105 điểm thành phần x. Thưởng 15 sẽ
+  lớn bất thường so với phạt chết.
+- **Cách sửa**: đặt thưởng chạm cờ 5 (khoảng 5% tổng thưởng x của cả màn) trước khi A cài wrapper.
+- **Bài học**: đọc thang đo thật của phần thưởng trong môi trường trước khi chọn hệ số định hình thưởng.
