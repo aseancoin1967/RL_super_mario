@@ -157,7 +157,7 @@ class FrameSkip(gym.Wrapper):
             obs = np.maximum(second_last, last)
         # Nếu chỉ chạy được 1 khung (i=0), second_last=None → trả obs = last (khung duy nhất)
 
-        return obs, total_reward, terminated, truncated, info
+        return obs, np.asarray(total_reward, dtype=np.float32), terminated, truncated, info
 
 
 class GrayResize(gym.ObservationWrapper):
