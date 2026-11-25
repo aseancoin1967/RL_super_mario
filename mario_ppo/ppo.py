@@ -28,7 +28,21 @@ def compute_gae(rewards, values, terminated, truncated, final_values, last_value
       - Truy hồi lùi: A_t = delta_t + gamma * lam * (1 - terminated_t) * (1 - truncated_t) * A_{t+1}
         (sau khi kết thúc hoặc bị cắt, bước kế trong bộ đệm thuộc lượt khác).
     """
-    raise NotImplementedError("TODO: compute_gae")
+    T, N = rewards.shape
+    trunc = truncated.clone()
+    final = final_values.clone()
+    open_at_end = (terminated[T - 1] == 0) & (trunc[T - 1] == 0)
+    trunc[T - 1] = torch.where(open_at_end, torch.ones_like(trunc[T - 1]), trunc[T - 1])
+    final[T - 1] = torch.where(open_at_end, last_value, final[T - 1])
+
+    advantages = torch.zeros_like(rewards)
+    gae = torch.zeros(N, dtype=rewards.dtype, device=rewards.device)
+    for t in range(T - 1, -1, -1):
+        v_next = final[t] if t == T - 1 else torch.where(trunc[t] > 0, final[t], values[t + 1])
+        delta = rewards[t] + gamma * (1.0 - terminated[t]) * v_next - values[t]
+        gae = delta + gamma * lam * (1.0 - terminated[t]) * (1.0 - trunc[t]) * gae
+        advantages[t] = gae
+    return advantages, advantages + values
 
 
 def clipped_policy_loss(ratio, advantages, clip):
@@ -36,7 +50,9 @@ def clipped_policy_loss(ratio, advantages, clip):
 
     Mục đích: tăng xác suất hành động có lợi thế dương nhưng không để chính sách mới lệch quá xa chính sách cũ.
     """
-    raise NotImplementedError("TODO: clipped_policy_loss")
+    unclipped = ratio * advantages
+    clipped = torch.clamp(ratio, 1.0 - clip, 1.0 + clip) * advantages
+    return -torch.min(unclipped, clipped).mean()
 
 
 def value_loss(values, returns, old_values=None, clip=None):
@@ -45,7 +61,11 @@ def value_loss(values, returns, old_values=None, clip=None):
     Biến thể cắt (khi old_values và clip khác None): v_clip = old_values + clamp(values - old_values, -clip, clip),
     mất mát = mean(max((values - returns)^2, (v_clip - returns)^2)).
     """
-    raise NotImplementedError("TODO: value_loss")
+    sq = (values - returns) ** 2
+    if old_values is not None and clip is not None:
+        v_clip = old_values + torch.clamp(values - old_values, -clip, clip)
+        sq = torch.max(sq, (v_clip - returns) ** 2)
+    return sq.mean()
 
 
 def approx_kl_and_clipfrac(log_ratio, clip):
@@ -54,7 +74,11 @@ def approx_kl_and_clipfrac(log_ratio, clip):
       clipfrac  = tỉ lệ mẫu có |ratio - 1| > clip
     Mục đích: theo dõi chính sách thay đổi bao nhiêu sau mỗi lần cập nhật (approx_kl quá lớn = bước quá dài).
     """
-    raise NotImplementedError("TODO: approx_kl_and_clipfrac")
+    with torch.no_grad():
+        ratio = torch.exp(log_ratio)
+        approx_kl = ((ratio - 1.0) - log_ratio).mean()
+        clipfrac = (torch.abs(ratio - 1.0) > clip).float().mean()
+    return float(approx_kl), float(clipfrac)
 
 
 def ppo_loss(new_logp, entropy, values, batch, cfg):
@@ -67,7 +91,27 @@ def ppo_loss(new_logp, entropy, values, batch, cfg):
       (unbiased=False). returns không đổi.
     Đầu ra: (loss tensor vô hướng, stats dict các float: policy_loss, value_loss, entropy, approx_kl, clipfrac).
     """
-    raise NotImplementedError("TODO: ppo_loss")
+    log_ratio = new_logp - batch["old_logp"]
+    ratio = torch.exp(log_ratio)
+    advantages = batch["advantages"]
+    if cfg.norm_adv:
+        advantages = (advantages - advantages.mean()) / (advantages.std(unbiased=False) + 1e-8)
+    policy_loss = clipped_policy_loss(ratio, advantages, cfg.clip_coef)
+    if cfg.clip_vloss:
+        v_loss = value_loss(values, batch["returns"], batch["old_values"], cfg.clip_coef)
+    else:
+        v_loss = value_loss(values, batch["returns"])
+    entropy_mean = entropy.mean()
+    loss = policy_loss + cfg.vf_coef * v_loss - cfg.ent_coef * entropy_mean
+    approx_kl, clipfrac = approx_kl_and_clipfrac(log_ratio, cfg.clip_coef)
+    stats = {
+        "policy_loss": float(policy_loss.detach()),
+        "value_loss": float(v_loss.detach()),
+        "entropy": float(entropy_mean.detach()),
+        "approx_kl": approx_kl,
+        "clipfrac": clipfrac,
+    }
+    return loss, stats
 
 
 def ppo_update(model, optimizer, batch, cfg):
@@ -86,7 +130,35 @@ def ppo_update(model, optimizer, batch, cfg):
       - nếu cfg.target_kl khác None và approx_kl trung bình của epoch vừa xong > target_kl: dừng các epoch còn lại.
     Đầu ra: dict trung bình các stats của ppo_loss trên mọi mini-batch, thêm "minibatch_updates" (số bước gradient).
     """
-    raise NotImplementedError("TODO: ppo_update")
+    B = batch["obs"].shape[0]
+    device = batch["obs"].device
+    totals = {}
+    updates = 0
+    for _ in range(cfg.update_epochs):
+        perm = torch.randperm(B, device=device)
+        minibatches = torch.chunk(perm, cfg.num_minibatches)
+        epoch_kl, epoch_count = 0.0, 0
+        for idx in minibatches:
+            mb = {k: v[idx] for k, v in batch.items()}
+            logits, values = model(mb["obs"])
+            dist = torch.distributions.Categorical(logits=logits)
+            new_logp = dist.log_prob(mb["actions"])
+            entropy = dist.entropy()
+            loss, stats = ppo_loss(new_logp, entropy, values, mb, cfg)
+            optimizer.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.max_grad_norm)
+            optimizer.step()
+            updates += 1
+            epoch_count += 1
+            epoch_kl += stats["approx_kl"]
+            for k, v in stats.items():
+                totals[k] = totals.get(k, 0.0) + v
+        if cfg.target_kl is not None and epoch_count > 0 and epoch_kl / epoch_count > cfg.target_kl:
+            break
+    out = {k: v / updates for k, v in totals.items()}
+    out["minibatch_updates"] = updates
+    return out
 
 
 def linear_schedule(start, step, total):
