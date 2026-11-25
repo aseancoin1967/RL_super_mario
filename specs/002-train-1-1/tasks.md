@@ -27,9 +27,9 @@ chọn checkpoint, **(C)** R02, **(cả nhóm)**. Lọc khi chạy `/speckit-imp
 
 **Purpose**: constitution IV: không huấn luyện dài khi chưa 35/35; cần bước/giây để chọn máy.
 
-- [ ] T002 (B) Sau khi PR PPO của C merge: `pytest -q` → 35 passed (chính là T028 của specs/001-implement-ppo-todos/tasks.md)
-- [ ] T003 [P] (cả nhóm) Mỗi máy chạy thử `python -m mario_ppo.train algo.total_steps=200000 run_dir=runs/thu/smoke-<tên-máy> torch_threads=4`; ghi máy, CPU, số lõi, RAM, GPU, cột `sps` cuối và RAM cao nhất (Task Manager) vào docs/PLAN.md mục 5 (T030 của 001)
-- [ ] T004 (B) Chọn máy R01 = bước/giây cao nhất, máy R02 = thứ hai (research R9); ghi trước hai dòng R01, R02 (mã, màn 1-1, thay đổi, seed 1, máy) vào bảng ở docs/PLAN.md mục 5
+- [X] T002 (B) Sau khi PR PPO của C merge: `pytest -q` → 35 passed (chính là T028 của specs/001-implement-ppo-todos/tasks.md)
+- [X] T003 [P] (cả nhóm) Mỗi máy chạy thử `python -m mario_ppo.train algo.total_steps=200000 run_dir=runs/thu/smoke-<tên-máy> torch_threads=4`; ghi máy, CPU, số lõi, RAM, GPU, cột `sps` cuối và RAM cao nhất (Task Manager) vào docs/PLAN.md mục 5 (T030 của 001)
+- [X] T004 (B) Chọn máy R01 = bước/giây cao nhất, máy R02 = thứ hai (research R9); ghi trước hai dòng R01, R02 (mã, màn 1-1, thay đổi, seed 1, máy) vào bảng ở docs/PLAN.md mục 5. 25/11: R01 chạy trên máy C (322 bước/giây), R02 trên máy A (171); C chạy T005 giúp B, A chạy T017 giúp C
 
 **Checkpoint**: 35/35 + đã chọn máy → bắt đầu US1; R02 bắt đầu khi thêm US2 code xong.
 
