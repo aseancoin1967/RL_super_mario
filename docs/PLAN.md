@@ -100,9 +100,19 @@ Chi tiết và task từng người: [specs/002-train-1-1/](../specs/002-train-1
 
 | Mã | Màn | Thay đổi so với default | Seed | Bước | Máy | Bước/giây | flag_rate (20 lượt) | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| R01 | 1-1 | (không) | 1 | 5M | Máy 1 | | | baseline |
-| R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5M | Máy 3 | | | dự phòng |
+| R01 | 1-1 | (không) | 1 | 5M | Máy C | | | baseline; B phụ trách, C khởi chạy và gửi file lên Drive |
+| R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5M | Máy A | | | dự phòng; C phụ trách, A khởi chạy sau khi merge wrapper mẹo |
 | | | | | | | | | |
+
+Tốc độ đo khi chạy thử 200k bước (`algo.total_steps=200000`, cấu hình mặc định 16 env, `torch_threads=4`):
+
+| Máy | Người | CPU | Lõi/luồng | RAM | GPU | Bước/giây | 5M bước mất | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| B | B | Intel i5-1135G7 | 4/8 | 7.8 GB | không | 148 | ≈ 9.4 giờ | 25/11; x trung bình ở 200k: 875 |
+| A | A | | | | | 171 | ≈ 8.1 giờ | 25/11; x trung bình ở 200k: 917 |
+| C | C | | | | | 322 | ≈ 4.3 giờ | 25/11; x trung bình ở 200k: 949 |
+
+Chọn máy (25/11): R01 chạy trên máy C (nhanh nhất), R02 trên máy A (nhanh thứ hai), đúng research R9 của feature 002. Máy B để trống, dùng để đánh giá checkpoint. Người bấm chạy khác người phụ trách: người có máy chạy lệnh, chạy tiếp khi bị ngắt và cứ mỗi 500k bước chép `progress.csv`, `evals.csv`, `videos/` lên Drive. Người phụ trách theo dõi mốc 1M, đánh giá và chọn checkpoint.
 
 ---
 

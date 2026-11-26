@@ -215,3 +215,48 @@ class ScalarizeReward(gym.Wrapper):
 # ---------------------------------------------------------------------------------------------------------
 # Wrapper bổ sung của nhóm (tùy chọn) - thêm ở đây
 # ---------------------------------------------------------------------------------------------------------
+
+class NoProgressTruncation(gym.Wrapper):
+    """Cắt episode nếu Mario không vượt qua vị trí xa nhất trong max_steps."""
+
+    def __init__(self, env, max_steps: int):
+        super().__init__(env)
+        if max_steps <= 0:
+            raise ValueError("max_steps phải lớn hơn 0")
+        self.max_steps = int(max_steps)
+        self.best_x = float("-inf")
+        self.no_progress_steps = 0
+
+    def reset(self, **kwargs):
+        self.best_x = float("-inf")
+        self.no_progress_steps = 0
+        return self.env.reset(**kwargs)
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        x_pos = info["x_pos"]
+        if x_pos > self.best_x:
+            self.best_x = x_pos
+            self.no_progress_steps = 0
+        else:
+            self.no_progress_steps += 1
+
+        if self.no_progress_steps >= self.max_steps and not terminated:
+            truncated = True
+            info["no_progress_truncated"] = True
+        return obs, reward, terminated, truncated, info
+
+
+class FlagBonus(gym.Wrapper):
+    """Cộng bonus vào thành phần x_pos của reward vector khi chạm cờ."""
+
+    def __init__(self, env, bonus: float):
+        super().__init__(env)
+        self.bonus = np.float32(bonus)
+
+    def step(self, action):
+        obs, reward_vec, terminated, truncated, info = self.env.step(action)
+        if info.get("flag_get"):
+            reward_vec = np.asarray(reward_vec, dtype=np.float32).copy()
+            reward_vec[0] += self.bonus
+        return obs, reward_vec, terminated, truncated, info
