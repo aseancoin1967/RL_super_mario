@@ -36,7 +36,7 @@ Nguồn: `runs/1-1/baseline-s1/config.yaml` và `progress.csv` (bản trên Driv
 | Phần cứng | máy C: AMD Ryzen 7 7840HS (8 lõi/16 luồng), 16 GB DDR5; huấn luyện trên CPU (torch bản CPU, GPU không dùng) |
 | Tổng số bước | 5.001.216 (1221 lần cập nhật, không bị ngắt, không chạy tiếp) |
 | Tốc độ | 377 bước/giây trung bình (thấp nhất 360, cao nhất 422) |
-| Thời gian | ≈ 3 giờ 41 phút, tính bằng tổng bước / tốc độ trung bình (gồm cả thời gian đánh giá ở checkpoint); không có giờ bắt đầu, kết thúc thật |
+| Thời gian | 3 giờ 41 phút (13.280 giây) = tổng bước / sps dòng cuối. Cột sps là số bước chia thời gian đo bằng `time.perf_counter()` từ lúc bắt đầu vòng lặp (`train.py`), nên đây là thời gian đo thật, gồm cả đánh giá ở checkpoint, không gồm vài giây khởi tạo môi trường |
 | Khởi tạo | từ đầu (trọng số ngẫu nhiên, không chuyển giao) |
 
 ## Kết luận tạm thời

@@ -106,7 +106,7 @@ chọn checkpoint, **(C)** R02, **(cả nhóm)**. Lọc khi chạy `/speckit-imp
 
 - [X] T028 [P] (B) `git diff 8840995 -- mario_ppo/evaluate.py` rỗng; `git diff 8840995 -- mario_ppo/env.py` chỉ có dòng import và các dòng trong khối `if not eval_mode:` (SC-006 của 001, constitution I)
 - [X] T029 [P] (B) Thêm vào cuối specs/002-train-1-1/research.md mục "Quan sát khi huấn luyện": approx_kl, clipfrac, entropy diễn biến thế nào, Mario kẹt ở đâu, R02 khác R01 ra sao (không kết luận nhân quả, constitution VI) — nguồn cho "Đường cong học" và "Phân tích thất bại"
-- [ ] T030 (B) Chạy `/speckit-converge` cho specs/002-train-1-1, lặp đến khi báo Converged
+- [X] T030 (B) Chạy `/speckit-converge` cho specs/002-train-1-1, lặp đến khi báo Converged. 27/11: Converged lần đầu, không thêm task
 
 ---
 

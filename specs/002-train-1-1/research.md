@@ -166,5 +166,5 @@ và thưởng chạm cờ 5 (`flag_bonus: 5.0`), cùng seed 1, cùng 5.001.216 b
   có mẹo (lượt kẹt bị cắt sớm), nên chỉ so sánh thô với R01. So sánh công bằng dùng `evaluate.py` (môi trường
   không mẹo), xem `eval-results.md`. R02 đổi hai yếu tố cùng lúc nên đây chỉ là quan sát, không quy cho mẹo nào.
 - **Tốc độ**: 302 bước/giây trung bình (258–315), không bị ngắt (1221 dòng, cách nhau đúng 4096 bước). Thời gian ≈
-  4 giờ 36 phút tính từ tốc độ trung bình. Số này cao hơn nhiều so với lần chạy thử 200k trên máy A (171 bước/giây):
+  4 giờ 36 phút (tổng bước / sps dòng cuối, là thời gian đo thật). Số này cao hơn nhiều so với lần chạy thử 200k trên máy A (171 bước/giây):
   cần hỏi A lần chạy dùng máy nào, có cắm sạc không.
