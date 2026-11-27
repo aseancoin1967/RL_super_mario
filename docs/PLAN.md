@@ -100,8 +100,8 @@ Chi tiết và task từng người: [specs/002-train-1-1/](../specs/002-train-1
 
 | Mã | Màn | Thay đổi so với default | Seed | Bước | Máy | Bước/giây | flag_rate (20 lượt) | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| R01 | 1-1 | (không) | 1 | 5.001.216 | Máy C | 377 | **1.00** (step_005001216) | baseline; B phụ trách, C khởi chạy. Không bị ngắt, không kéo dài. Thời gian ≈ 3 giờ 41 phút (tính từ bước/giây trung bình, không có giờ bắt đầu/kết thúc thật). Checkpoint nộp: 5M |
-| R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5.001.216 | Máy A | 302 | **1.00** (step_005001216; 4M, 4.5M cũng 1.00) | dự phòng; C phụ trách, A khởi chạy. Không bị ngắt. Thời gian ≈ 4 giờ 36 phút (tính từ bước/giây trung bình). 302 bước/giây cao hơn lần chạy thử trên máy A (171): chờ A xác nhận. Không nộp: R01 cũng 1.00 với cấu hình đơn giản hơn |
+| R01 | 1-1 | (không) | 1 | 5.001.216 | Máy C | 377 | **1.00** (step_005001216) | baseline; B phụ trách, C khởi chạy. Không bị ngắt, không kéo dài. Thời gian 3 giờ 41 phút (tổng bước / sps cuối; sps đo bằng đồng hồ của train.py từ lúc bắt đầu vòng lặp, gồm cả đánh giá ở checkpoint). Checkpoint nộp: 5M |
+| R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5.001.216 | Máy A | 302 | **1.00** (step_005001216; 4M, 4.5M cũng 1.00) | dự phòng; C phụ trách, A khởi chạy. Không bị ngắt. Thời gian 4 giờ 36 phút (đo như R01). 302 bước/giây cao hơn lần chạy thử trên máy A (171): chờ A xác nhận. Không nộp: R01 cũng 1.00 với cấu hình đơn giản hơn |
 | | | | | | | | | |
 
 Tốc độ đo khi chạy thử 200k bước (`algo.total_steps=200000`, cấu hình mặc định 16 env, `torch_threads=4`):
