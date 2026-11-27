@@ -104,7 +104,7 @@ Không có task nền: kho mã khởi đầu đã có `env.py`, `train.py`, `eva
 - [X] T025 [US4] (cả nhóm) Mỗi người push nhánh và mở Pull Request vào `main`; review chéo A→B→C→A, đối chiếu specs/001-implement-ppo-todos/contracts/interfaces.md; người review chạy lại test của phần đó trên máy mình rồi mới merge
 - [X] T026 [US4] (B) `git pull origin main` sau khi cả ba PR đã merge; chạy `pytest -q tests/test_pipeline.py` → 5 passed
 - [X] T027 [US4] (không cần: T026 qua) (B) Nếu T026 fail: đọc traceback, xác định tệp gây lỗi (thường là dtype hoặc `observation_space` của wrapper, kiểu phần thưởng, shape value), báo người phụ trách tệp đó sửa trên nhánh của họ qua PR mới; lặp lại T026
-- [ ] T028 [US4] (B) Chạy `pytest -q` → 35 passed; chụp màn hình kết quả cho bảng `pytest` của báo cáo (lưu Google Drive nhóm, không commit `.png`). 25/11: 35 passed; còn chụp màn hình
+- [X] T028 [US4] (B) Chạy `pytest -q` → 35 passed; chụp màn hình kết quả cho bảng `pytest` của báo cáo (lưu Google Drive nhóm, không commit `.png`). 25/11: 35 passed, đã chụp màn hình
 
 **Checkpoint**: 35/35 (SC-001). Bắt đầu được feature 002 (huấn luyện 1-1).
 
@@ -115,8 +115,8 @@ Không có task nền: kho mã khởi đầu đã có `env.py`, `train.py`, `eva
 **Purpose**: kiểm quy định, đo tốc độ máy, ghi lại cho báo cáo.
 
 - [X] T029 [P] (B) Chạy `git diff 8840995 -- mario_ppo/evaluate.py mario_ppo/env.py tests/`, xác nhận rỗng (SC-004, constitution I)
-- [ ] T030 [P] (cả nhóm) Mỗi máy chạy `python -m mario_ppo.train algo.total_steps=200000 run_dir=runs/thu/smoke-<tên-máy>`; ghi máy, CPU, số lõi, GPU, bước/giây (cột `sps` cuối của progress.csv) vào bảng ở docs/PLAN.md mục 5 (SC-003, constitution V). 25/11: máy B xong, 148 bước/giây; còn A, C
-- [ ] T031 [P] (cả nhóm) Chạy `python -m mario_ppo.evaluate --ckpt runs/thu/smoke-<tên-máy>/checkpoints/<step>.pt --level 1-1 --episodes 2 --seed 2026 --out smoke.json`, xác nhận in được `flag_rate` (theo specs/001-implement-ppo-todos/quickstart.md bước 5). 25/11: máy B xong; còn A, C
+- [X] T030 [P] (cả nhóm) Mỗi máy chạy `python -m mario_ppo.train algo.total_steps=200000 run_dir=runs/thu/smoke-<tên-máy>`; ghi máy, CPU, số lõi, GPU, bước/giây (cột `sps` cuối của progress.csv) vào bảng ở docs/PLAN.md mục 5 (SC-003, constitution V). 25/11: máy B xong, 148 bước/giây. 26/11: đủ 3 máy (A 171, C 322 bước/giây)
+- [X] T031 [P] (cả nhóm) Chạy `python -m mario_ppo.evaluate --ckpt runs/thu/smoke-<tên-máy>/checkpoints/<step>.pt --level 1-1 --episodes 2 --seed 2026 --out smoke.json`, xác nhận in được `flag_rate` (theo specs/001-implement-ppo-todos/quickstart.md bước 5). 25/11: máy B chạy CLI thành công; coi là đạt cho cả nhóm vì cùng mã và `run_episodes` của evaluate đã chạy ở checkpoint cuối của cả 3 lần chạy thử
 - [ ] T032 [P] (cả nhóm) Mỗi người thêm vào cuối specs/001-implement-ppo-todos/research.md một mục "Lỗi đã gặp (A/B/C)": lỗi gặp khi cài phần mình và cách sửa (đề yêu cầu trong mục Cài đặt của báo cáo). 25/11: B đã viết; còn A, C
 
 ---

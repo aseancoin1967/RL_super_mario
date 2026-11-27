@@ -96,3 +96,72 @@ Mỗi mục: quyết định, lý do, phương án khác. Nguồn cho mục "Thi
 - **Rationale**: bước/giây quyết định một lần chạy 5M mất 7 giờ hay 15 giờ. Đề không yêu cầu người phụ trách chạy
   trên máy của chính mình.
 - **Alternatives considered**: Kaggle CPU (khoảng 4 lõi, phiên ≤ 12 giờ, phải resume; dùng khi thiếu máy, không nhanh hơn).
+
+## Quan sát khi huấn luyện
+
+Mô tả số liệu, không kết luận nhân quả (constitution VI). Nguồn: `progress.csv` (giá trị trung bình 100 lượt gần nhất
+tại mỗi lần cập nhật) và `evals.csv` (5 lượt đánh giá ở mỗi checkpoint) của R01.
+
+### R01 (baseline, máy C)
+
+| Bước | x TB | Chạm cờ (100 lượt) | Độ dài lượt | Entropy | approx_kl | clipfrac | value_loss |
+|---|---|---|---|---|---|---|---|
+| 4.096 | 470 | 0.00 | 97 | 1.938 | 0.0081 | 0.107 | 1.249 |
+| 200.704 | 1.189 | 0.00 | 134 | 0.846 | 0.0055 | 0.071 | 0.309 |
+| 503.808 | 2.360 | 0.22 | 250 | 0.785 | 0.0089 | 0.113 | 0.122 |
+| 1.003.520 | 2.995 | 0.84 | 281 | 0.647 | 0.0069 | 0.088 | 0.048 |
+| 1.503.232 | 3.025 | 0.88 | 284 | 0.667 | 0.0098 | 0.113 | 0.043 |
+| 2.002.944 | 3.104 | 0.94 | 282 | 0.687 | 0.0078 | 0.088 | 0.038 |
+| 3.002.368 | 3.086 | 0.95 | 268 | 0.709 | 0.0051 | 0.062 | 0.022 |
+| 4.001.792 | 3.104 | 0.96 | 270 | 0.745 | 0.0028 | 0.034 | 0.040 |
+| 5.001.216 | 3.136 | 0.98 | 268 | 0.710 | 0.0000 | 0.000 | 0.002 |
+
+- **Học nhanh trong 1M bước đầu**: x trung bình từ 470 lên khoảng 3000. Tỉ lệ chạm cờ (100 lượt gần nhất) lần đầu
+  ≥ 0.5 ở bước 618.496 và ≥ 0.9 ở bước 1.253.376. Đánh giá 5 lượt ở checkpoint: 0.4 (500k), 0.6 (1M), 0.8 (1.5M),
+  1.0 từ 2M đến 5M.
+- **Entropy**: lúc đầu 1.938, gần ln 7 ≈ 1.946 (chính sách gần đều trên 7 hành động, khớp với khởi tạo đầu policy
+  gain 0.01). Giảm nhanh còn khoảng 0.65 ở 1M rồi dao động 0.67–0.75 tới cuối, không sụp về 0.
+- **approx_kl và clipfrac** nằm trong khoảng an toàn suốt lần chạy (kl lớn nhất 0.018, clipfrac lớn nhất 0.147). Cả
+  hai giảm dần và về 0 ở cuối vì tốc độ học giảm tuyến tính về 0 (lr ở dòng cuối ≈ 1.4e-7): đây là hệ quả của lịch lr,
+  không phải lỗi.
+- **value_loss** giảm từ 1.249 xuống 0.002.
+- **Độ dài lượt** tăng tới khoảng 280 bước khi Mario bắt đầu đi hết màn, rồi giảm về khoảng 268–270: Mario về đích
+  nhanh hơn. Đánh giá 20 lượt của checkpoint nộp cũng cho 270–291 bước mỗi lượt.
+- **Chỗ Mario thất bại** (các lượt đánh giá không chạm cờ trong `evals.csv`): x = 1664, 1788, 2758 (500k); 2027, 2758
+  (1M); 1790 (1.5M); và một lượt x = 1525 khi đánh giá 20 lượt ở 4M. Hai vùng lặp lại là x ≈ 1660–1790 và x ≈ 2758.
+  Chưa xem video để xác định chướng ngại ở đó.
+- Tốc độ ổn định 360–422 bước/giây, không bị ngắt.
+
+### R02 (có mẹo, máy A)
+
+Cấu hình `configs/1-1-tricks.yaml`: giống R01, thêm cắt lượt khi 200 bước không tiến (`max_no_progress_steps: 200`)
+và thưởng chạm cờ 5 (`flag_bonus: 5.0`), cùng seed 1, cùng 5.001.216 bước. Nguồn: `progress.csv`, `evals.csv`,
+`config.yaml` A gửi qua Drive (27/11).
+
+| Bước | x TB | Chạm cờ (100 lượt) | Độ dài lượt | Entropy | approx_kl | clipfrac | value_loss |
+|---|---|---|---|---|---|---|---|
+| 4.096 | 470 | 0.00 | 97 | 1.938 | 0.0084 | 0.108 | 1.254 |
+| 200.704 | 1.014 | 0.01 | 118 | 0.817 | 0.0050 | 0.067 | 0.320 |
+| 503.808 | 2.391 | 0.32 | 236 | 0.749 | 0.0081 | 0.097 | 0.105 |
+| 1.003.520 | 2.976 | 0.88 | 266 | 0.696 | 0.0112 | 0.112 | 0.086 |
+| 1.503.232 | 3.056 | 0.92 | 273 | 0.685 | 0.0081 | 0.099 | 0.078 |
+| 2.002.944 | 3.157 | 0.99 | 272 | 0.559 | 0.0072 | 0.089 | 0.007 |
+| 3.002.368 | 3.124 | 0.97 | 268 | 0.596 | 0.0047 | 0.054 | 0.033 |
+| 4.001.792 | 3.146 | 0.97 | 268 | 0.533 | 0.0030 | 0.036 | 0.007 |
+| 5.001.216 | 3.154 | 0.99 | 269 | 0.531 | 0.0000 | 0.000 | 0.006 |
+
+- **Học nhanh tương đương R01**: tỉ lệ chạm cờ (100 lượt gần nhất) lần đầu ≥ 0.5 ở bước 524.288 (R01: 618.496) và
+  ≥ 0.9 ở bước 1.429.504 (R01: 1.253.376). Mốc 1M: x trong khoảng 2906–3026 (R01: 2846–3039). Không thấy bên nào
+  nhanh hơn rõ rệt.
+- **Đánh giá 5 lượt ở checkpoint** (`evals.csv`): 0.8 (500k), 1.0 (1M), 0.8 (1.5M), 1.0 (2M), 0.8 (2.5M), 0.8 (3M),
+  1.0 từ 3.5M đến 5M. Lượt hỏng ở x = 2019, 1791, 1979, 2468; vùng x ≈ 1790 trùng với R01.
+- **Entropy** cuối thấp hơn R01 (0.53 so với 0.71): chính sách R02 chắc chắn hơn ở cuối lần chạy.
+- **approx_kl, clipfrac** vẫn trong khoảng an toàn (kl lớn nhất 0.025, clipfrac lớn nhất 0.149), về 0 ở cuối như R01
+  vì lr giảm về 0.
+- **Độ dài lượt** đầu lần chạy ngắn hơn R01 (118 so với 134 ở 200k), khớp với việc lượt bị cắt khi Mario kẹt.
+- **Lưu ý khi so sánh**: x, tỉ lệ chạm cờ và độ dài lượt trong `progress.csv` của R02 đo trên môi trường huấn luyện
+  có mẹo (lượt kẹt bị cắt sớm), nên chỉ so sánh thô với R01. So sánh công bằng dùng `evaluate.py` (môi trường
+  không mẹo), xem `eval-results.md`. R02 đổi hai yếu tố cùng lúc nên đây chỉ là quan sát, không quy cho mẹo nào.
+- **Tốc độ**: 302 bước/giây trung bình (258–315), không bị ngắt (1221 dòng, cách nhau đúng 4096 bước). Thời gian ≈
+  4 giờ 36 phút tính từ tốc độ trung bình. Số này cao hơn nhiều so với lần chạy thử 200k trên máy A (171 bước/giây):
+  cần hỏi A lần chạy dùng máy nào, có cắm sạc không.
