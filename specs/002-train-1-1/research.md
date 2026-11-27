@@ -129,7 +129,10 @@ tại mỗi lần cập nhật) và `evals.csv` (5 lượt đánh giá ở mỗi
   nhanh hơn. Đánh giá 20 lượt của checkpoint nộp cũng cho 270–291 bước mỗi lượt.
 - **Chỗ Mario thất bại** (các lượt đánh giá không chạm cờ trong `evals.csv`): x = 1664, 1788, 2758 (500k); 2027, 2758
   (1M); 1790 (1.5M); và một lượt x = 1525 khi đánh giá 20 lượt ở 4M. Hai vùng lặp lại là x ≈ 1660–1790 và x ≈ 2758.
-  Chưa xem video để xác định chướng ngại ở đó.
+- **Video checkpoint** (B xem, 27/11): video 500k và 1M đều thấy Mario về tới cờ nhưng vấp nhẹ ở cụm
+  bậc thang thứ nhất (hai khối bậc thang đối nhau, giữa có hố); có thể trùng vùng x ≈ 2758, chưa đo tọa độ để xác nhận. Mỗi video
+  chỉ ghi lượt tốt nhất trong 5 lượt đánh giá (lượt chạm cờ đầu tiên, `evaluate.py`), nên không thấy lượt chết; chưa
+  xác định được chướng ngại ở x ≈ 1660–1790 và x ≈ 2758.
 - Tốc độ ổn định 360–422 bước/giây, không bị ngắt.
 
 ### R02 (có mẹo, máy A)

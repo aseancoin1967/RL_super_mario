@@ -43,7 +43,7 @@ chọn checkpoint, **(C)** R02, **(cả nhóm)**. Lọc khi chạy `/speckit-imp
 
 - [X] T005 [US1] (B) Trên máy R01 (cắm sạc, tắt Sleep, đóng trình duyệt): `python -m mario_ppo.train run_dir=runs/1-1/baseline-s1 seed=1 torch_threads=4`; ghi giờ bắt đầu. 25/11: C chạy trên máy C, đã xong (26/11)
 - [X] T006 [US1] (26/11: không cần; config.yaml giữ 16 env, chạy hết không đơ) (B) 15 phút đầu: nếu RAM > 90% hoặc máy đơ → Ctrl+C, xóa runs/1-1/baseline-s1, chạy lại có thêm `algo.num_envs=8 algo.num_steps=512` (research R2); ghi `sps` sau khoảng 10 dòng và thay đổi (nếu có) vào docs/PLAN.md mục 5
-- [ ] T007 [US1] (B) Mỗi mốc 500k: đọc dòng `[eval]` trong console, xem runs/1-1/baseline-s1/videos/step_*.mp4, ghi ngắn Mario thường chết ở đâu (dùng cho phân tích thất bại)
+- [X] T007 [US1] (B) Mỗi mốc 500k: đọc dòng `[eval]` trong console, xem runs/1-1/baseline-s1/videos/step_*.mp4, ghi ngắn Mario thường chết ở đâu (dùng cho phân tích thất bại). 27/11: chỗ chết lấy từ `evals.csv` (x ≈ 1660–1790, 2758); video chỉ ghi lượt tốt nhất nên không thấy lượt chết, video 500k và 1M về tới cờ nhưng vấp nhẹ ở cụm bậc thang có hố ở giữa (ghi trong research.md)
 - [X] T008 [US1] (26/11: x_pos ≥ 2000 ở mốc 1M) (B) Mốc 1M: đọc cột `x_pos` của dòng đầu tiên có `global_step ≥ 1000000` trong runs/1-1/baseline-s1/progress.csv; nếu < 600 → dừng, soát theo docs/HUONG_DAN.md mục 5, chạy lại với `run_dir=runs/1-1/baseline-s1-v2` và mã mới R03 (research R4)
 - [X] T009 [US1] (26/11: không cần; progress.csv liền mạch 1221 dòng, không bị ngắt) (B) Nếu bị ngắt bất kỳ lúc nào: chạy lại đúng lệnh T005 (kèm ghi đè của T006 nếu có) + `resume=runs/1-1/baseline-s1/checkpoints/<checkpoint cuối>.pt`; ghi lần resume vào docs/PLAN.md
 
