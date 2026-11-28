@@ -100,8 +100,8 @@ Chi tiết và task từng người: [specs/002-train-1-1/](../specs/002-train-1
 
 | Mã | Màn | Thay đổi so với default | Seed | Bước | Máy | Bước/giây | flag_rate (20 lượt) | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| R01 | 1-1 | (không) | 1 | 5M | Máy C | | | baseline; B phụ trách, C khởi chạy và gửi file lên Drive |
-| R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5M | Máy A | | | dự phòng; C phụ trách, A khởi chạy sau khi merge wrapper mẹo |
+| R01 | 1-1 | (không) | 1 | 5.001.216 | Máy C | 377 | **1.00** (step_005001216) | baseline; B phụ trách, C khởi chạy. Không bị ngắt, không kéo dài. Thời gian 3 giờ 41 phút (tổng bước / sps cuối; sps đo bằng đồng hồ của train.py từ lúc bắt đầu vòng lặp, gồm cả đánh giá ở checkpoint). Checkpoint nộp: 5M |
+| R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5.001.216 | Máy A | 302 | **1.00** (step_005001216; 4M, 4.5M cũng 1.00) | dự phòng; C phụ trách, A khởi chạy. Không bị ngắt. Thời gian 4 giờ 36 phút (đo như R01). 302 bước/giây cao hơn lần chạy thử trên máy A (171): chờ A xác nhận. Không nộp: R01 cũng 1.00 với cấu hình đơn giản hơn |
 | | | | | | | | | |
 
 Tốc độ đo khi chạy thử 200k bước (`algo.total_steps=200000`, cấu hình mặc định 16 env, `torch_threads=4`):
@@ -109,8 +109,8 @@ Tốc độ đo khi chạy thử 200k bước (`algo.total_steps=200000`, cấu 
 | Máy | Người | CPU | Lõi/luồng | RAM | GPU | Bước/giây | 5M bước mất | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | B | B | Intel i5-1135G7 | 4/8 | 7.8 GB | không | 148 | ≈ 9.4 giờ | 25/11; x trung bình ở 200k: 875 |
-| A | A | | | | | 171 | ≈ 8.1 giờ | 25/11; x trung bình ở 200k: 917 |
-| C | C | | | | | 322 | ≈ 4.3 giờ | 25/11; x trung bình ở 200k: 949 |
+| A | A | Intel i5-12450HX | 8/12 | 12 GB DDR5 (11.7 GB dùng được) | RTX 3050 6 GB Laptop + Intel UHD tích hợp (không dùng: torch bản CPU) | 171 | ≈ 8.1 giờ | 25/11; x trung bình ở 200k: 917 |
+| C | C | AMD Ryzen 7 7840HS | 8/16 | 16 GB DDR5 | RTX 3050 6 GB Laptop + Radeon 780M tích hợp (không dùng: torch bản CPU) | 322 | ≈ 4.3 giờ | 25/11; x trung bình ở 200k: 949 |
 
 Chọn máy (25/11): R01 chạy trên máy C (nhanh nhất), R02 trên máy A (nhanh thứ hai), đúng research R9 của feature 002. Máy B để trống, dùng để đánh giá checkpoint. Người bấm chạy khác người phụ trách: người có máy chạy lệnh, chạy tiếp khi bị ngắt và cứ mỗi 500k bước chép `progress.csv`, `evals.csv`, `videos/` lên Drive. Người phụ trách theo dõi mốc 1M, đánh giá và chọn checkpoint.
 
