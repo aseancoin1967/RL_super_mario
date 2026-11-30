@@ -187,8 +187,16 @@ def load_eval_json(path: str | Path) -> dict[str, Any]:
     except (TypeError, ValueError) as exc:
         raise ValueError(f"Tệp '{p}' có giá trị không phải số trong khóa 'x_pos'") from exc
 
+    steps_arr = None
+    if isinstance(data.get("steps"), list) and len(data["steps"]) == len(x_arr):
+        try:
+            steps_arr = np.array([float(v) for v in data["steps"]], dtype=np.float64)
+        except (TypeError, ValueError):
+            steps_arr = None
+
     return {
         "x_pos": x_arr,
+        "steps": steps_arr,
         "level": data.get("level"),
         "flag_rate": data.get("flag_rate"),
         "mean_x_pos": data.get("mean_x_pos", float(np.mean(x_arr))),
@@ -262,36 +270,97 @@ def plot_x_hist(
     bins: int = 20,
     title: str | None = None,
     dpi: int = 200,
+    metric: str = "x_pos",
 ) -> Path:
-    """Vẽ histogram phân bố vị trí x cuối lượt từ một hoặc nhiều tệp JSON của `evaluate.py`."""
+    """Vẽ histogram phân bố vị trí x cuối lượt (hoặc số bước) từ một hoặc nhiều JSON của `evaluate.py`.
+
+    Khi có nhiều lần chạy, tách thành các hàng con chung trục hoành (small multiples) để tránh
+    chồng cột và ghi trực tiếp số lượt trên mỗi cột.
+    """
     if not evals:
         raise ValueError("Cần ít nhất một tệp kết quả đánh giá để vẽ histogram")
+    if metric not in ("x_pos", "steps"):
+        raise ValueError(f"Tham số metric phải là 'x_pos' hoặc 'steps', nhận được: {metric!r}")
 
-    if flag_x is None:
+    if metric == "x_pos" and flag_x is None:
         levels = {ev.get("level") for _, ev in evals if ev.get("level")}
         if len(levels) == 1:
             only_level = next(iter(levels))
             flag_x = KNOWN_FLAG_X.get(only_level)
 
-    all_x = np.concatenate([ev["x_pos"] for _, ev in evals])
-    x_min = min(0.0, float(np.min(all_x)))
-    x_max = max(float(np.max(all_x)), float(flag_x) if flag_x is not None else 0.0)
-    bin_edges = np.linspace(x_min, x_max + 1.0, max(2, bins + 1))
-
-    fig, ax = plt.subplots(figsize=(8.5, 4.8), constrained_layout=True)
+    values_list: list[np.ndarray] = []
     for label, ev in evals:
+        arr = ev.get(metric)
+        if arr is None or len(arr) == 0:
+            raise ValueError(f"Tệp đánh giá '{label}' không có dữ liệu '{metric}'")
+        values_list.append(np.asarray(arr, dtype=np.float64))
+
+    all_vals = np.concatenate(values_list)
+    if metric == "x_pos":
+        v_min = min(0.0, float(np.min(all_vals)))
+        v_max = max(float(np.max(all_vals)), float(flag_x) if flag_x is not None else 0.0)
+        pad = max(20.0, 0.02 * (v_max - v_min))
+        bin_edges = np.linspace(v_min, v_max + pad, max(2, bins + 1))
+    else:
+        v_min = float(np.min(all_vals))
+        v_max = float(np.max(all_vals))
+        span = max(10.0, v_max - v_min)
+        bin_edges = np.linspace(max(0.0, v_min - 0.05 * span), v_max + 0.05 * span, max(2, bins + 1))
+
+    n = len(evals)
+    fig_h = max(3.8, 2.05 * n + 0.9)
+    fig, axes = plt.subplots(n, 1, figsize=(9.5, fig_h), sharex=True, constrained_layout=True)
+    axes_list = [axes] if n == 1 else list(axes)
+    palette = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0", "C1", "C2", "C3"])
+
+    for idx, (ax, (label, ev), vals) in enumerate(zip(axes_list, evals, values_list)):
+        color = palette[idx % len(palette)]
+        counts, edges, patches = ax.hist(
+            vals, bins=bin_edges, color=color, alpha=0.82, edgecolor="black", linewidth=0.7
+        )
+        max_c = int(np.max(counts)) if len(counts) else 1
+        ax.set_ylim(0, max_c * 1.28 + 0.5)
+
+        for c, patch in zip(counts, patches):
+            if c > 0:
+                cx = patch.get_x() + patch.get_width() / 2.0
+                ax.text(cx, c + max_c * 0.04, f"{int(c)}", ha="center", va="bottom", fontsize=9, fontweight="bold")
+
+        if metric == "x_pos" and flag_x is not None:
+            ax.axvline(flag_x, color="crimson", linestyle="--", linewidth=1.4, label=f"Cột cờ (x={flag_x:.0f})")
+        elif metric == "steps":
+            mean_s = float(np.mean(vals))
+            ax.axvline(mean_s, color="black", linestyle="--", linewidth=1.2, label=f"TB = {mean_s:.1f} bước")
+
+        # Tạo tóm tắt ngắn gọn đặt trong góc trái trên của từng hàng
+        parts = [label]
         fr = ev.get("flag_rate")
-        legend_label = f"{label} (flag={fr:.2f})" if isinstance(fr, (int, float)) else label
-        ax.hist(ev["x_pos"], bins=bin_edges, alpha=0.55, edgecolor="black", linewidth=0.6, label=legend_label)
+        if isinstance(fr, (int, float)):
+            n_ep = len(vals)
+            parts.append(f"flag={fr:.2f} ({int(round(fr * n_ep))}/{n_ep})")
+        if metric == "x_pos":
+            parts.append(f"mean_x={float(np.mean(vals)):.1f}")
+            if ev.get("steps") is not None:
+                parts.append(f"steps TB={float(np.mean(ev['steps'])):.1f}")
+            if flag_x is not None:
+                fails = [int(round(x)) for x in vals if x < flag_x - 1.0]
+                if fails:
+                    preview = ", ".join(str(x) for x in fails[:5]) + ("..." if len(fails) > 5 else "")
+                    parts.append(f"dừng sớm: x={preview}")
+        else:
+            parts.append(f"TB={float(np.mean(vals)):.1f}, min={int(np.min(vals))}, max={int(np.max(vals))}")
 
-    if flag_x is not None:
-        ax.axvline(flag_x, color="crimson", linestyle="--", linewidth=1.6, label=f"Cột cờ (x={flag_x:.0f})")
+        ax.set_title(" | ".join(parts), loc="left", fontsize=9.8, pad=4)
+        ax.set_ylabel("Số lượt")
+        ax.grid(True, axis="y", linestyle="--", alpha=0.35)
+        if idx == 0 and metric == "x_pos" and flag_x is not None:
+            ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.85, fontsize=9)
+        elif metric == "steps":
+            ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.85, fontsize=9)
 
-    ax.set_xlabel("Vị trí x cuối lượt")
-    ax.set_ylabel("Số lượt")
-    ax.set_title(title or "Phân bố vị trí x cuối lượt")
-    ax.grid(True, axis="y", linestyle="--", alpha=0.35)
-    ax.legend(frameon=False)
+    axes_list[-1].set_xlabel("Vị trí x cuối lượt" if metric == "x_pos" else "Số bước tác tử mỗi lượt")
+    default_title = "Phân bố vị trí x cuối lượt" if metric == "x_pos" else "Phân bố số bước hoàn thành mỗi lượt"
+    fig.suptitle(title or default_title, fontsize=12.5)
 
     out_path = Path(out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -303,7 +372,7 @@ def plot_x_hist(
 def _parse_label_value(spec: str, flag_name: str) -> tuple[str, str]:
     if "=" not in spec:
         raise ValueError(f"Tham số {flag_name} phải có dạng 'NHÃN=ĐƯỜNG_DẪN', nhận được: {spec!r}")
-    label, value = spec.split("=", 1)
+    label, value = spec.rsplit("=", 1)
     label, value = label.strip(), value.strip()
     if not label or not value:
         raise ValueError(f"Tham số {flag_name} không được để trống nhãn hoặc đường dẫn: {spec!r}")
@@ -356,8 +425,10 @@ def _cmd_hist(args: argparse.Namespace) -> int:
     if not evals:
         raise ValueError("Cần truyền ít nhất một --eval")
 
-    out_path = plot_x_hist(evals, args.out, flag_x=args.flag_x, bins=args.bins, title=args.title, dpi=args.dpi)
-    print(f"Đã lưu hình phân bố vị trí x: {out_path}")
+    out_path = plot_x_hist(
+        evals, args.out, flag_x=args.flag_x, bins=args.bins, title=args.title, dpi=args.dpi, metric=args.metric
+    )
+    print(f"Đã lưu hình phân bố ({args.metric}): {out_path}")
     return 0
 
 
@@ -381,6 +452,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_hist.add_argument("--eval", action="append", required=True, help="Tệp JSON dạng NHÃN=ĐƯỜNG_DẪN (lặp được)")
     p_hist.add_argument("--out", required=True, help="Đường dẫn tệp ảnh đầu ra (.png/.pdf)")
     p_hist.add_argument("--flag-x", type=float, default=None, help="Vị trí cột cờ để vẽ đường đứt nét")
+    p_hist.add_argument("--metric", choices=["x_pos", "steps"], default="x_pos", help="Đại lượng vẽ (x_pos hoặc steps)")
     p_hist.add_argument("--bins", type=int, default=20, help="Số khoảng histogram (mặc định 20)")
     p_hist.add_argument("--title", default=None, help="Tiêu đề hình")
     p_hist.add_argument("--dpi", type=int, default=200, help="Độ phân giải ảnh đầu ra (mặc định 200)")

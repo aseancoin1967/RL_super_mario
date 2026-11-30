@@ -247,7 +247,7 @@ def test_cli_curves_and_hist(tmp_path):
             "--run",
             f"R01={p1}",
             "--group",
-            f"G09={p1},{p2}",
+            f"gamma=0.9={p1},{p2}",
             "--out",
             str(out_curves),
             "--summary",
