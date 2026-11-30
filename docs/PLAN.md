@@ -106,6 +106,9 @@ Chi tiết và task từng người: [specs/002-train-1-1/](../specs/002-train-1
 | E02 | 1-1 | `total_steps=3M`, `gamma=0.9` (thí nghiệm 004) | 2 | 3.002.368 | Máy C (RTX 3050 CUDA) | 589.7 | **1.00** (step_003002368) | thí nghiệm γ (C); từ đầu, không mẹo, không bị ngắt. Thời gian 1 giờ 24 phút 51 giây. Đạt `flag_rate ≥ 0.5` tại 675.840, `≥ 0.9` tại 1.409.024 |
 | E03 | 1-1 | `total_steps=3M`, `gamma=0.99` (thí nghiệm 004) | 1 | 3.002.368 | Máy C (RTX 3050 CUDA) | 580.3 | **0.95** (step_003002368, 19/20) | thí nghiệm γ (C); từ đầu, không mẹo, không bị ngắt. Thời gian 1 giờ 26 phút 14 giây. Đạt `flag_rate ≥ 0.5` tại 1.183.744, `≥ 0.9` tại 2.146.304; 1 lượt chết x=2469 |
 | E04 | 1-1 | `total_steps=3M`, `gamma=0.99` (thí nghiệm 004) | 2 | 3.002.368 | Máy C (RTX 3050 CUDA) | 593.9 | **1.00** (step_003002368) | thí nghiệm γ (C); từ đầu, không mẹo, không bị ngắt. Thời gian 1 giờ 24 phút 15 giây. Đạt `flag_rate ≥ 0.5` tại 675.840, `≥ 0.9` tại 1.523.712 |
+| R03 | 2-1 | `init_from` R01 5M (`level=2-1`, `algo.total_steps=10000000`) | 1 | | Máy C | | | chạy thử chọn màn (feature 003, T013); C khởi chạy, dừng sau checkpoint 1.003.520. Thắng thì chạy tiếp thành lần chạy chính (giữ mã) |
+| R04 | 3-1 | `init_from` R01 5M (`level=3-1`, `algo.total_steps=10000000`) | 1 | | Máy A | | | chạy thử chọn màn (feature 003, T014); A khởi chạy, dừng sau checkpoint 1.003.520 |
+| R05 | 6-1 | `init_from` R01 5M (`level=6-1`, `algo.total_steps=10000000`) | 1 | | Máy B | | | chạy thử chọn màn (feature 003, T015); B khởi chạy, dừng sau checkpoint 1.003.520 |
 
 Tốc độ đo khi chạy thử 200k bước (`algo.total_steps=200000`, cấu hình mặc định 16 env, `torch_threads=4`):
 
