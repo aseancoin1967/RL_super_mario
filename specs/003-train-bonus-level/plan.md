@@ -6,32 +6,43 @@
 
 ## Summary
 
-Chuyển giao trọng số từ checkpoint 1-1 tốt nhất của nhóm (`runs/1-1/baseline-s1/checkpoints/step_005001216.pt`) để huấn luyện tác tử vượt 1 màn thưởng trong tối đa 10M bước:
+Bốn bước, B làm chính:
 
-1. **Tùy chọn `init_from` (B)**: Thêm khóa `init_from: null` vào `configs/default.yaml` và xử lý trong `mario_ppo/train.py` (chỉ nạp trọng số mạng, giữ `global_step = 0`, khởi tạo optimizer mới, cấm dùng chung với `resume`, kiểm tra lệch shape/action). Viết `tests/test_init_from.py` trước khi cài.
-2. **Chạy thử 1M chọn màn (Cả nhóm, B tổng hợp)**: Cả 3 máy chạy song song 3 màn ứng viên (`2-1`, `3-1`, `6-1`), khai báo `total_steps=10000000`, dừng sau mốc 1M; chọn màn có `mean_x_1m / level_length` cao nhất.
-3. **Lần chạy chính & dự phòng (B trên máy C)**: Nối tiếp lần chạy thử của màn thắng bằng `resume` lên tối đa 10M bước. Kiểm tra mốc 4M để kích hoạt phương án dự phòng dùng `configs/1-1-tricks.yaml` nếu bị kẹt.
-4. **Đánh giá & phân tích thất bại (B, A)**: B đánh giá 3 checkpoint cuối (20 lượt, seed 2026), xuất `ket-qua-<màn>.json` và `<màn>.mp4`; A phân tích phân bố `x_pos` cuối lượt và video để tìm nguyên nhân chết.
+1. **Code (B)**: thêm khóa `init_from` vào `train.py`: chỉ nạp trọng số từ checkpoint, số bước, bộ tối ưu và lịch tốc
+   độ học bắt đầu lại; từ chối khi dùng cùng `resume` hoặc khi kiến trúc / tập hành động khác. Test viết trước trong
+   tệp mới `tests/test_transfer.py` ([research R1](research.md), [contract](contracts/transfer-and-runs.md)).
+2. **Chọn màn (cả nhóm)**: đo độ dài 2-1, 3-1, 6-1 bằng cách chơi tay (R3); mỗi máy chạy thử một màn, khởi tạo từ R01
+   5M, khai báo 10M bước, dừng ở 1M (R4); chọn màn có x / độ dài cao nhất (R6).
+3. **Lần chạy chính (B, máy C)**: chạy tiếp lần chạy thử của màn thắng tới 10M; ở 4M nếu kẹt thì chuyển sang dự phòng
+   R06 = khởi tạo lại từ R01 5M + hai mẹo của feature 002 (R7).
+4. **Đánh giá, hồ sơ (B), phân tích thất bại (A)**: như feature 002 với `--level <màn>` (R8).
+
+Không sửa `evaluate.py`, nhánh `eval_mode` của `env.py`, `configs/default.yaml`, test có sẵn.
 
 ## Technical Context
 
-**Language/Version**: Python 3.12 (`.venv` quản lý bởi `uv`)
+**Language/Version**: Python 3.12 (như feature 001, 002)
 
-**Primary Dependencies**: PyTorch, Gymnasium, `nes-py`, `gym-super-mario-bros` (`mo-supermario-v0`), OmegaConf, NumPy < 2, pytest (không thêm thư viện mới)
+**Primary Dependencies**: như feature 001; không thêm thư viện. Đo độ dài màn dùng `nes_py.app.play_human` và
+`gym_super_mario_bros` đã có trong `.venv`
 
-**Storage**: `runs/<màn>/<tên-lần-chạy>/` (`config.yaml`, `progress.csv`, `evals.csv`, `checkpoints/`, `videos/`); sao chép hồ sơ lần nộp lên Google Drive nhóm; file nộp ở gốc repo `ket-qua-<màn>.json`, `<màn>.mp4`
+**Storage**: `runs/<màn>/<tên-lần-chạy>/` (như 002, thêm `config-0-1M.yaml` khi chạy tiếp); kết quả nộp
+`ket-qua-<màn>.json`, `<màn>.mp4`; bản sao lần chạy nộp lên Google Drive
 
-**Testing**: `pytest` (42 test hiện có + `tests/test_init_from.py` mới)
+**Testing**: pytest; thêm `tests/test_transfer.py` (6 test, không tạo môi trường Mario); tổng dự kiến 59 test (42 cũ + 11 của `tests/test_plot.py` feature 004 + 6 mới)
 
-**Target Platform**: Windows 11 (3 máy: Máy C ~377 sps làm máy chính, Máy A ~171–302 sps, Máy B ~148 sps)
+**Target Platform**: Windows 11; 3 máy chạy thử song song (C 377, A 171–302, B 148 bước/giây); lần chạy chính trên máy C
 
-**Project Type**: CLI huấn luyện & đánh giá (`python -m mario_ppo.train`, `python -m mario_ppo.evaluate`)
+**Project Type**: huấn luyện / thí nghiệm, CLI có sẵn `python -m mario_ppo.train`, `python -m mario_ppo.evaluate`
 
-**Performance Goals**: `flag_rate ≥ 0.8` (≥ 16/20 lượt) trên màn thưởng với ngân sách ≤ 10M bước; chọn màn trong 1 ngày; xong trước 8/12/2026
+**Performance Goals**: flag_rate ≥ 0.8 (20 lượt) trên màn thưởng trong ≤ 10M bước; chọn màn trong 1 ngày; lần chạy
+chính 9M bước còn lại khoảng 6.6 giờ trên máy C
 
-**Constraints**: Không sửa `mario_ppo/evaluate.py`, nhánh `eval_mode` của `mario_ppo/env.py`, hay các test có sẵn; `runs/`, `*.pt`, `*.mp4` không commit vào git
+**Constraints**: hết tuần 3 (8/12/2026); `--config` thay hẳn `default.yaml` nên R06 dùng `configs/1-1-tricks.yaml` + ghi
+đè `level`; `train()` ghi đè `config.yaml` khi chạy tiếp nên phải chép bản 0–1M trước
 
-**Scale/Scope**: Sửa 2 file (`mario_ppo/train.py`, `configs/default.yaml`), thêm 1 file test (`tests/test_init_from.py`); 3 lần chạy thử 1M + 1 lần chạy chính 10M (+ 1 lần dự phòng nếu cần)
+**Scale/Scope**: khoảng 25 dòng code trong `train.py` (2 hàm + 2 lệnh gọi); 1 tệp test; 3 lần chạy thử × 1M; 1 lần chạy
+chính tới 10M (tối đa thêm R06 10M); khoảng 6–8 lần chạy `evaluate.py`
 
 ## Constitution Check
 
@@ -39,13 +50,15 @@ Chuyển giao trọng số từ checkpoint 1-1 tốt nhất của nhóm (`runs/1
 
 | # | Nguyên tắc | Kiểm tra trong plan này | Trước P0 | Sau P1 |
 |---|---|---|---|---|
-| I | Bất biến giao thức đánh giá | Không sửa `evaluate.py` và nhánh `eval_mode` của `env.py`; mẹo dự phòng (nếu dùng) chỉ bật trong `if not eval_mode:` | ✅ | ✅ |
-| II | Đầu vào mạng chỉ là khung hình | Giữ nguyên pipeline quan sát `(B, 4, 84, 84)` | ✅ | ✅ |
-| III | Tự cài, không trọng số ngoài | Học chuyển giao từ chính checkpoint R01 5M của nhóm; ghi rõ trong cấu hình và báo cáo | ✅ | ✅ |
-| IV | Test trước, huấn luyện sau | Viết `tests/test_init_from.py` trước khi sửa `train.py`; chạy toàn bộ `pytest -q` qua hết trước khi chạy thử 1M | ✅ | ✅ |
-| V | Tái lập | `config.yaml` tự lưu `init_from`; ghi đầy đủ vào `docs/PLAN.md` mục 5; dùng `resume` khi nối tiếp 1M → 10M | ✅ | ✅ |
-| VI | Thí nghiệm một yếu tố | Đây là luồng huấn luyện chuyển giao mục tiêu điểm hạng mục C (không phải thí nghiệm so sánh tham số ở feature 004) | ✅ | ✅ |
-| VII | Giữ giao diện ActorCritic | Không đổi chữ ký `ActorCritic`, `forward`, `act` | ✅ | ✅ |
+| I | Bất biến giao thức đánh giá | Chỉ sửa `train.py`; không đụng `evaluate.py`, nhánh `eval_mode`; mẹo của R06 vẫn chỉ trong `if not eval_mode:` (có sẵn từ 002); đánh giá dùng đúng lệnh của đề với `--level` | ✅ | ✅ |
+| II | Đầu vào mạng chỉ là khung hình | Không đổi quan sát; script đo độ dài màn đọc vị trí x để đo, không đưa vào mạng | ✅ | ✅ |
+| III | Tự cài, không trọng số ngoài | `init_from` chỉ dùng checkpoint R01 của nhóm | ✅ | ✅ |
+| IV | Test trước, huấn luyện sau | `tests/test_transfer.py` viết trước, thấy đỏ rồi mới cài; chạy thử chỉ sau khi toàn bộ test qua (dự kiến 59) | ✅ | ✅ |
+| V | Tái lập | `init_from` lưu trong `config.yaml` và checkpoint; `config-0-1M.yaml` giữ nguồn khởi tạo khi chạy tiếp; bảng theo dõi ghi khởi tạo, phần cứng, thời gian | ✅ | ✅ |
+| VI | Thí nghiệm một yếu tố | 3 lần chạy thử chỉ khác màn (để chọn màn, không phải thí nghiệm so sánh); R06 đổi 2 yếu tố vì là dự phòng, không kết luận nhân quả | ✅ | ✅ |
+| VII | Giữ giao diện ActorCritic | Không đổi kiến trúc; `load_init_weights` từ chối checkpoint khác kiến trúc | ✅ | ✅ |
+
+Kết quả: qua cổng.
 
 ## Project Structure
 
@@ -55,45 +68,53 @@ Chuyển giao trọng số từ checkpoint 1-1 tốt nhất của nhóm (`runs/1
 specs/003-train-bonus-level/
 ├── spec.md
 ├── plan.md              # File này
-├── research.md          # Phase 0: thiết kế init_from, lịch lr, độ dài màn, kiểm mốc 4M
-├── data-model.md        # Phase 1: CandidateLevel, TrainingRun, OfficialEvalResult, FailureAnalysis
-├── quickstart.md        # Phase 1: hướng dẫn chạy cho B, A, C
+├── research.md          # Phase 0: R1–R8
+├── data-model.md        # Phase 1: màn ứng viên, lần chạy, ràng buộc ngân sách
+├── quickstart.md        # Phase 1: lệnh kiểm tra, chạy thử, chạy tiếp, dự phòng, đánh giá
 ├── contracts/
-│   └── init-and-runs.md # Phase 1: hợp đồng init_from, lệnh CLI, quy tắc kiểm tra
+│   └── transfer-and-runs.md   # khóa init_from, 2 hàm, 6 test, quy ước lần chạy
 ├── checklists/requirements.md
-└── tasks.md             # Sinh ở bước /speckit-tasks
+└── tasks.md             # /speckit-tasks
 ```
 
 ### Source Code (repository root)
 
 ```text
 mario_ppo/
-├── train.py             # SỬA (B): thêm xử lý cfg.init_from + kiểm xung đột/shape
-├── evaluate.py          # CẤM SỬA
-└── env.py               # KHÔNG SỬA nhánh eval_mode
+├── train.py         # SỬA (B): check_start_options, load_init_weights, 2 lệnh gọi trong train()
+├── env.py           # KHÔNG SỬA (mẹo đã có từ 002)
+└── evaluate.py      # CẤM SỬA
 
 configs/
-└── default.yaml         # SỬA (B): thêm khóa init_from: null
+├── default.yaml     # KHÔNG SỬA (init_from đặt bằng dòng lệnh)
+└── 1-1-tricks.yaml  # KHÔNG SỬA (R06 dùng + ghi đè level)
 
 tests/
-└── test_init_from.py    # MỚI (B): test nạp trọng số, giữ step=0, từ chối xung đột/lệch shape
+└── test_transfer.py # MỚI (B): 6 test
 
-docs/PLAN.md             # SỬA (cả nhóm): cập nhật bảng mục 5 cho các lần chạy thử, chính, dự phòng
+docs/PLAN.md         # SỬA (B): dòng R03–R05 (và R06 nếu có) ở mục 5
+runs/                # không commit; lần chạy nộp lên Google Drive
 ```
 
-**Structure Decision**: Giữ nguyên kiến trúc repo; chỉ bổ sung `init_from` tối thiểu vào `train.py` và `configs/default.yaml` kèm tệp test riêng.
+**Structure Decision**: giữ cấu trúc kho mã; code mới chỉ trong `train.py` (tệp "CÓ SẴN" nhưng không bị cấm sửa,
+đã sửa một lần ở PR #2), thêm một tệp test mới.
 
 ## Phân công và thứ tự
 
 | Bước | Ai | Phụ thuộc | Đầu ra |
 |---|---|---|---|
-| 1 | B | — | `tests/test_init_from.py`, sửa `train.py` + `configs/default.yaml`, PR & merge (`pytest -q` qua hết) |
-| 2 | Cả nhóm (A, B, C) | Bước 1 merge | 3 lần chạy thử 1M bước song song trên 3 máy (`2-1`, `3-1`, `6-1`) |
-| 3 | B | Bước 2 | Bảng so sánh tỉ lệ `x / độ dài màn`, quyết định chọn màn thưởng |
-| 4 | B (máy C) | Bước 3 | Chạy tiếp màn thắng lên 10M bước (kiểm mốc 4M; chạy dự phòng nếu kẹt) |
-| 5 | B | Bước 4 | Đánh giá 20 lượt, chọn checkpoint nộp, xuất `ket-qua-<màn>.json`, `<màn>.mp4`, up Drive |
-| 6 | A | Bước 5 | Phân tích thất bại (checkpoint giữa & checkpoint nộp, phân bố `x_pos`, video) |
+| 1 | B | feature 002 xong | `tests/test_transfer.py` (đỏ) → `init_from` (59 passed) → kiểm tra quickstart bước 1 → PR, A review |
+| 1 | một người (gợi ý A) | không | độ dài 1-1, 2-1, 3-1, 6-1 (quickstart bước 2) |
+| 2 | C, A, B | PR bước 1 merge | R03, R04, R05 chạy thử tới 1M, chép lên Drive |
+| 3 | B | bước 2 | bảng so sánh, chọn màn, ghi `eval-results.md`, `docs/PLAN.md` |
+| 4 | B (máy C) | bước 3 | chạy tiếp tới 10M; mốc 4M; R06 nếu kẹt |
+| 5 | B | bước 4 | đánh giá 3 checkpoint cuối, `ket-qua-<màn>.json`, `<màn>.mp4`, hồ sơ, Drive |
+| 6 | A | bước 5 | phân tích thất bại màn thưởng |
+
+Máy C dành cho màn thưởng từ bước 2 tới bước 5; thí nghiệm γ (feature 004) dùng máy A, B trong lúc đó.
 
 ## Complexity Tracking
 
-Không có vi phạm Constitution nào cần giải trình.
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|-----------|------------|-------------------------------------|
+| R06 (nếu chạy) đổi 2 yếu tố so với lần chạy chính | Dự phòng để tăng khả năng đạt 0.8 trước 8/12; không dùng để kết luận | Thử từng mẹo riêng cần thêm 10M bước mỗi lần, không đủ thời gian máy |

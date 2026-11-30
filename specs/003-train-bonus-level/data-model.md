@@ -1,52 +1,52 @@
-# Data Model: Feature 003 — Màn thưởng
+# Data Model: feature 003
 
-**Feature**: `003-train-bonus-level` | **Date**: 2026-11-27
+## Màn ứng viên
 
-## 1. Màn ứng viên (`CandidateLevel`)
-
-| Trường | Kiểu | Mô tả |
+| Trường | Kiểu | Nguồn |
 |---|---|---|
-| `level` | `str` | Mã màn trong danh sách đề (`2-1`, `3-1`, `6-1`; dự phòng `1-2`) |
-| `level_length` | `int` | Vị trí `x_pos` của cột cờ (độ dài màn) |
-| `machine` | `str` | Máy chạy thử (`Máy A`, `Máy B`, `Máy C`) |
-| `mean_x_1m` | `float` | `x_pos` trung bình 100 lượt gần nhất tại mốc 1M bước (từ `progress.csv`) |
-| `x_ratio` | `float` | `mean_x_1m / level_length` |
-| `flag_rate_1m` | `float` | `flag_rate` 100 lượt gần nhất tại mốc 1M bước |
-| `selected` | `bool` | Màn được chọn để chạy tiếp lên 10M |
+| màn | `2-1`, `3-1`, `6-1` (thay thế: `1-2`) | spec FR-005 |
+| độ dài màn | số nguyên (pixel, vị trí x khi chạm cờ) | đo theo [research R3](research.md) |
+| mã lần chạy thử | R03, R04, R05 | [contract](contracts/transfer-and-runs.md) mục 4 |
+| máy | B, A hoặc C | như trên |
+| x ở 1M | số thực | `x_pos` dòng đầu tiên có `global_step ≥ 1000000` trong `progress.csv` |
+| tỉ lệ x / độ dài | số thực 0–1 | tính |
+| flag_rate ở 1M | số thực | cùng dòng |
 
-**Quy tắc chọn**: Chọn `max(x_ratio)`; nếu hiệu giữa hai màn cao nhất < `0.02`, chọn màn có `flag_rate_1m` cao hơn.
+Bảng điền vào `eval-results.md`:
 
-## 2. Lần chạy huấn luyện (`TrainingRun`)
+| Màn | Độ dài | Máy | x ở 1M | Tỉ lệ | flag_rate ở 1M | Chọn |
+|---|---|---|---|---|---|---|
+| 1-1 (kiểm cách đo) | ≈ 3161 | | | | | |
+| 2-1 | | | | | | |
+| 3-1 | | | | | | |
+| 6-1 | | | | | | |
 
-| Trường | Kiểu | Mô tả |
-|---|---|---|
-| `run_id` | `str` | Mã lần chạy (`T01-2-1`, `T02-3-1`, `T03-6-1` hoặc `R03`, `R04`, ...) |
-| `level` | `str` | Màn huấn luyện |
-| `init_from` | `str \| null` | Đường dẫn checkpoint 1-1 nguồn (`runs/1-1/baseline-s1/checkpoints/step_005001216.pt`) |
-| `resume` | `str \| null` | Đường dẫn checkpoint để chạy tiếp (loại trừ lẫn nhau với `init_from`) |
-| `config_file` | `str` | `configs/default.yaml` (chính/thử) hoặc `configs/1-1-tricks.yaml` (dự phòng) |
-| `seed` | `int` | `1` |
-| `total_steps_budget` | `int` | Tối đa `10_000_000` (tính từ bước 0 trên màn thưởng) |
-| `run_dir` | `Path` | Thư mục lưu `config.yaml`, `progress.csv`, `evals.csv`, `checkpoints/`, `videos/` |
-| `sps` | `float` | Tốc độ trung bình (bước/giây) |
+**Quy tắc**: tỉ lệ cao nhất thắng; chênh < 0.02 thì `flag_rate` cao hơn; vẫn sát thì đánh giá 20 lượt checkpoint 1M.
 
-## 3. Kết quả đánh giá chính thức (`OfficialEvalResult`)
+## Lần chạy
 
-| Trường | Kiểu | Mô tả |
-|---|---|---|
-| `level` | `str` | Màn thưởng đã chọn |
-| `checkpoint` | `str` | Đường dẫn file `.pt` |
-| `global_step` | `int` | Bước của checkpoint (≤ `10_000_000` theo ngân sách) |
-| `episodes` | `int` | `20` |
-| `seed` | `int` | `2026` |
-| `flag_rate` | `float` | Tỉ lệ chạm cờ (mục tiêu ≥ `0.8`) |
-| `x_pos` | `list[int]` | Vị trí `x` cuối của 20 lượt |
-| `steps` | `list[int]` | Số bước của 20 lượt |
+Như feature 002, thêm trường **khởi tạo** (`init_from` hoặc "chạy tiếp từ <checkpoint>").
 
-## 4. Báo cáo phân tích thất bại (`FailureAnalysis`)
+Trạng thái:
 
-Lưu trong `specs/003-train-bonus-level/eval-results.md` (hoặc mục riêng cuối file):
-- So sánh ít nhất **2 checkpoint**: 1 checkpoint giữa lần chạy và checkpoint nộp.
-- Thống kê phân bố `x_pos` cuối 20 lượt (min, median, mean, các cụm điểm chết).
-- Mô tả chướng ngại vật ở các vùng hay chết dựa trên video `evaluate.py` / `videos/step_*.mp4`.
-- Mẹo đã thử (nếu có dùng R-dự phòng) hoặc đề xuất.
+```text
+chạy thử (0 → 1M) ──thắng──► chạy chính (1M → 10M) ──xong──► đánh giá
+        │                          │
+        └─thua─► dừng, giữ hồ sơ   └─kẹt ở 4M (R7)─► dừng; R06 dự phòng (0 → 10M) ──► đánh giá
+```
+
+**Ràng buộc**: chuỗi checkpoint dẫn tới checkpoint nộp ≤ 10.002.432 bước (2442 lần cập nhật × 4096) (lần cập nhật cuối có thể vượt 10M chưa tới
+4096 bước, như R01 ở 5.001.216). Không tính 5M của 1-1.
+
+## Checkpoint
+
+Như feature 002 (`model`, `optimizer`, `global_step`, `config`). `config` của checkpoint chạy thử có `init_from`;
+checkpoint sau khi chạy tiếp thì không (nguồn khởi tạo ghi trong `config-0-1M.yaml`).
+
+## Kết quả đánh giá chính thức
+
+Như feature 002, thêm `level` = màn thưởng (tệp JSON đã có trường `level`).
+
+## Bảng theo dõi
+
+Dùng bảng `docs/PLAN.md` mục 5; cột "Thay đổi so với default" ghi `init_from R01 5M` (và mẹo nếu là R06).
