@@ -1,48 +1,87 @@
-# Research: Feature 003 — Huấn luyện tác tử vượt màn thưởng
+# Research: Huấn luyện tác tử vượt màn thưởng (feature 003)
 
-**Feature**: `003-train-bonus-level` | **Date**: 2026-11-27
+Mỗi mục: **Quyết định**, **Lý do**, **Phương án đã cân nhắc**.
 
-## R1. Khóa cấu hình và hành vi `init_from` trong `mario_ppo/train.py`
+## R1. Cách khởi tạo từ checkpoint 1-1
 
-- **Decision**: Thêm khóa `init_from: null` vào `configs/default.yaml` (cùng cấp với `resume: null`). Trong `mario_ppo/train.py`:
-  1. Nếu cả `cfg.resume` và `cfg.init_from` đều khác `null`/rỗng → raise `ValueError("Không được khai báo đồng thời `resume` và `init_from`")` ngay đầu `train(cfg)`, trước khi tạo `envs` hay huấn luyện (FR-002).
-  2. Nếu `cfg.init_from` được khai báo → `torch.load(cfg.init_from, map_location=device, weights_only=False)`, kiểm tra khớp kiến trúc/số hành động bằng `model.load_state_dict(ck["model"], strict=True)` (kèm bắt `RuntimeError` để báo thông báo rõ ràng kèm đường dẫn checkpoint, shape/key lệch rồi dừng, không huấn luyện — FR-003).
-  3. Giữ `global_step = 0` và `opt` mới khởi tạo (không nạp `ck["optimizer"]`, không nạp `ck["global_step"]`), nên `linear_schedule` bắt đầu từ `a.lr` (FR-001).
-  4. `OmegaConf.save(cfg, run / "config.yaml", resolve=True)` đã có sẵn ở dòng 78 của `train.py` → đường dẫn `init_from` tự động được lưu trong `config.yaml` của lần chạy.
-- **Rationale**: Thiết kế tối thiểu, đối xứng với `cfg.resume`, không làm thay đổi hành vi khi `init_from` là `null`.
-- **Alternatives considered**:
-  - Sửa checkpoint để xóa `optimizer`/`global_step` rồi dùng `resume`: vi phạm tính tái lập (FR-001 yêu cầu `config.yaml` lưu rõ nguồn khởi tạo) và dễ nhầm lẫn.
+- **Quyết định**: thêm khóa cấu hình `init_from` (mặc định không có). Khi có, `train()` chỉ nạp `ck["model"]` vào
+  mạng; `global_step = 0`, bộ tối ưu Adam mới, lịch tốc độ học bắt đầu từ `algo.lr`. Khóa này nằm trong cấu hình nên
+  tự được lưu vào `config.yaml` và vào mỗi checkpoint (`ck["config"]`). Phần logic tách thành 2 hàm nhỏ trong
+  `train.py` để test được mà không cần môi trường Mario: `check_start_options(cfg)` và
+  `load_init_weights(model, path, cfg_dict, device)` ([contracts](contracts/transfer-and-runs.md)).
+- **Lý do**: `resume` nạp cả `optimizer` và `global_step` (train.py dòng 92–97). Dùng `resume` với checkpoint 5M của
+  1-1 thì lần chạy bắt đầu ở bước 5M, lịch tốc độ học `linear_schedule(lr, 5M, total)` gần 0 và ngân sách bị tính lẫn
+  với 1-1. Một khóa mới, mặc định tắt, không đổi hành vi khi không dùng (spec US1 kịch bản 5).
+- **Phương án đã cân nhắc**: (a) dùng `resume` rồi đặt `total_steps = 15M`: tốc độ học bắt đầu ở 2/3 giá trị đầu, số
+  bước checkpoint bắt đầu từ 5M, khó đọc và khó báo cáo. (b) Script ngoài sửa checkpoint (xóa optimizer, đặt bước 0)
+  rồi `resume`: thêm một bước tay dễ quên, và cấu hình không ghi nguồn khởi tạo. (c) Sửa `configs/default.yaml` để
+  thêm `init_from: null`: không cần, OmegaConf cho ghi đè khóa mới qua dòng lệnh; giữ nguyên `default.yaml` như
+  feature 002.
 
-## R2. Lịch `lr` và cách dừng lần chạy thử ở 1 triệu bước
+## R2. Thống kê chuẩn hóa phần thưởng khi chuyển giao
 
-- **Decision**: Các lần chạy thử 3 màn ứng viên khai báo `algo.total_steps=10000000` (10M) ngay từ đầu (FR-005). Người chạy theo dõi console/thư mục `checkpoints/` và nhấn `Ctrl+C` sau khi checkpoint mốc `1M` (`step_001003520.pt` với `16 × 256 = 4096`) đã được lưu và `[eval]` mốc 1M đã in xong.
-- **Rationale**: `train.py` tính `lr = linear_schedule(a.lr, global_step, a.total_steps)`. Nếu chạy thử đặt `total_steps=1_000_000` thì `lr` sẽ giảm về `0` ở bước 1M và khi `resume` với `total_steps=10_000_000` sẽ bị nhảy bậc `lr`. Đặt `total_steps=10_000_000` ngay từ đầu giúp lịch `lr` liên tục cho màn thắng khi chạy tiếp bằng `resume` (FR-007).
-- **Alternatives considered**:
-  - Dùng `total_steps=1_000_000` khi chạy thử: gây đứt gãy lịch `lr` khi nối tiếp lên 10M.
+- **Quyết định**: không chuyển. Thống kê chuẩn hóa phần thưởng nằm trong wrapper của môi trường, không nằm trong
+  checkpoint, nên lần chạy mới ước lượng lại từ đầu.
+- **Lý do**: phần thưởng màn mới có thang khác; vài nghìn bước đầu đủ để ước lượng lại. `resume` của kho mã cũng
+  không lưu thống kê này.
+- **Phương án đã cân nhắc**: lưu và nạp thống kê: phải sửa `env.py` ngoài khối mẹo, vi phạm tinh thần constitution I.
 
-## R3. Xác định độ dài màn (vị trí `x` cột cờ) cho 3 màn ứng viên (`2-1`, `3-1`, `6-1`)
+## R3. Đo độ dài màn (vị trí x của cột cờ)
 
-- **Decision**: Xác định vị trí `x_pos` tối đa/cột cờ của từng màn ứng viên bằng một trong hai cách nhất quán:
-  1. Đọc từ các lượt chạm cờ trong `evals.csv` / `progress.csv` nếu tác tử chạm cờ trong 1M bước, hoặc
-  2. Chạy một script ngắn dùng `make_env(level, eval_mode=True)` hoặc tham khảo bảng độ dài màn chuẩn của `mo-supermario-v0` / `gym_super_mario_bros` và ghi cố định vào bảng so sánh ở `specs/003-train-bonus-level/eval-results.md` trước khi chọn màn (FR-006).
-- **Rationale**: Chuẩn hóa `mean_x_pos / level_length` tránh thiên vị các màn ngắn hơn khi so sánh 3 màn ứng viên.
-- **Alternatives considered**:
-  - So sánh trực tiếp `mean_x_pos` thô: không công bằng giữa các màn có tổng chiều dài khác nhau.
+- **Quyết định**: trước khi chạy thử, đo bằng cách người chơi bằng bàn phím: công cụ `play_human` của `nes_py` có sẵn
+  trong `.venv` nhận `callback` sau mỗi bước; script đo nhỏ (ngoài repo hoặc `scripts/`) in
+  `env.unwrapped._x_position` khi `env.unwrapped._flag_get` thành đúng. Mỗi màn chơi tới cột cờ một lần, ghi số vào
+  [data-model](data-model.md) bảng màn ứng viên. Kiểm tra cách đo trên 1-1: phải ra khoảng 3161 (khớp `x_pos` lúc
+  chạm cờ trong `ket-qua-1-1.json`).
+- **Lý do**: tác tử ở 1M bước của màn mới hầu như chưa chạm cờ, nên không lấy độ dài màn từ lượt chạy được. Chơi
+  tay mỗi màn khoảng 5 phút.
+- **Phương án dự phòng** (nếu công cụ không chạy được do khác phiên bản gym): xếp hạng theo tỉ lệ chạm cờ (100 lượt)
+  ở 1M, rồi theo x trung bình thô; ghi rõ trong bảng so sánh là chưa chuẩn hóa theo độ dài màn.
+- **Phương án đã cân nhắc**: tra số trên mạng: không kiểm chứng được với bản trình giả lập của kho mã; đọc RAM để dịch
+  chuyển Mario: phức tạp, dễ sai.
 
-## R4. Chính sách kiểm tra giữa chừng (mốc 4M) và phương án dự phòng
+## R4. Chạy thử 1M rồi chạy tiếp
 
-- **Decision**:
-  - Lần chạy chính (giữ nguyên thư mục và mã lần chạy của màn thắng, chạy tiếp trên máy C) dùng `configs/default.yaml` + `resume=<ckpt-1M>`.
-  - Tại mốc 4M bước, kiểm tra `progress.csv`: nếu `flag_rate` (100 lượt gần nhất) < 0.05 **và** `x_pos` trung bình không tăng ít nhất 5% trong 1M bước cuối (3M → 4M) → dừng lần chạy chính, mở lần chạy dự phòng với mã mới (ví dụ `R04` hoặc `R-bonus-tricks`), dùng `configs/1-1-tricks.yaml` (hai mẹo `NoProgressTruncation(200)` + `FlagBonus(5.0)` đã có ở feature 002), `init_from` từ checkpoint R01 5M của 1-1, `algo.total_steps=10000000` (FR-010, FR-011).
-- **Rationale**: Cắt lỗ sớm ở 4M nếu chuyển giao thuần túy bị kẹt cục bộ, vẫn còn đủ thời gian trong tuần 3 cho lần chạy dự phòng 10M.
-- **Alternatives considered**:
-  - Chạy cố tới 10M rồi mới đổi cấu hình: tốn gấp đôi thời gian máy và không kịp hạn 8/12/2026.
+- **Quyết định**: lần chạy thử khai báo `algo.total_steps=10000000` và dừng tay (Ctrl+C) ngay sau dòng
+  `[eval] step 1003520` (checkpoint `step_001003520.pt` đã lưu). Màn thắng chạy tiếp bằng `resume` từ checkpoint đó,
+  cùng `run_dir`. Trước khi chạy tiếp: chép `config.yaml` thành `config-0-1M.yaml` (vì `train()` ghi đè
+  `config.yaml` và lần chạy tiếp không có `init_from`), và xóa các dòng `progress.csv` có `global_step > 1003520`
+  (các lần cập nhật sau checkpoint mà Ctrl+C cắt ngang), để đường cong không bị trùng bước.
+- **Lý do**: lịch tốc độ học tính theo `total_steps`; khai báo 10M ngay từ đầu thì phần 1M chạy thử giống hệt 1M đầu
+  của lần chạy 10M. Không phí 1M bước (spec FR-007, FR-011).
+- **Phương án đã cân nhắc**: chạy thử với `total_steps=1000000`: tốc độ học về 0 ở 1M, chạy tiếp sẽ nhảy lại; chạy
+  chính lại từ đầu sau khi chọn màn: phí 1M bước (khoảng 45 phút máy C).
 
-## R5. Kiểm thử `init_from` theo nguyên tắc IV (Test trước, cài sau)
+## R5. Màn ứng viên và máy
 
-- **Decision**: Thêm tệp test mới `tests/test_init_from.py` (không sửa các tệp test có sẵn trong `tests/`) kiểm tra 4 kịch bản bằng mô hình/checkpoint tạm trong `tmp_path`:
-  1. Nạp trọng số thành công từ checkpoint: trọng số khớp, `global_step == 0`, optimizer mới (state rỗng), `config.yaml` lưu `init_from`.
-  2. Khai báo cả `resume` và `init_from` → ném lỗi trước khi huấn luyện.
-  3. Checkpoint không khớp `n_actions` hoặc kiến trúc → ném lỗi rõ ràng.
-  4. `init_from=None` và `resume=None` → hành vi mặc định bình thường.
-- **Rationale**: Đảm bảo `pytest -q` giữ nguyên toàn bộ test gốc (42 test từ 001 + 002) cộng thêm các test mới cho `init_from`.
+- **Quyết định**: 2-1, 3-1, 6-1 (theo `docs/PLAN.md`), mã R03, R04, R05. Gợi ý gán máy: C chạy 2-1, A chạy 3-1, B chạy
+  6-1. Lần chạy chính luôn trên máy C: nếu màn thắng chạy thử ở máy khác, chép cả thư mục lần chạy sang máy C rồi
+  chạy tiếp. 1-2 thay thế nếu một màn không chạy được.
+- **Lý do**: một máy một màn để 3 lần chạy thử xong cùng buổi (C khoảng 45 phút, A 1–1.6 giờ, B khoảng 1.9 giờ). Máy
+  C nhanh nhất (377 bước/giây ở R01) nên 9M bước còn lại khoảng 6.6 giờ.
+- **Phương án đã cân nhắc**: chạy thử nối tiếp trên máy C: khoảng 2.3 giờ nhưng chiếm máy C; chạy thử 500k: quá ít
+  để tác tử chuyển giao thích nghi.
+
+## R6. Tiêu chí chọn màn
+
+- **Quyết định**: tỉ lệ = `x_pos` của dòng đầu tiên có `global_step ≥ 1000000` trong `progress.csv` / độ dài màn
+  (R3); cao nhất thắng; chênh dưới 0.02 thì chọn `flag_rate` cao hơn ở cùng dòng (spec FR-006).
+- **Lý do**: `x_pos` của `progress.csv` là trung bình 100 lượt gần nhất, ổn định hơn đánh giá nhanh 5 lượt.
+- **Phương án đã cân nhắc**: chạy `evaluate.py` 20 lượt trên checkpoint 1M của mỗi màn: chính xác hơn nhưng thêm
+  khoảng 10 phút mỗi màn; dùng làm cách phá hòa nếu hai màn vẫn sát nhau.
+
+## R7. Mốc dự phòng ở 4M
+
+- **Quyết định**: ở dòng đầu tiên có `global_step ≥ 4000000` của lần chạy chính: nếu `flag_rate < 0.05` và `x_pos`
+  không tăng ít nhất 5% so với dòng đầu tiên có `global_step ≥ 3000000` thì dừng, khởi chạy dự phòng R06:
+  `--config configs/1-1-tricks.yaml level=<màn> init_from=<checkpoint R01 5M>`, ngân sách 10M, máy C.
+- **Lý do**: nhóm đã đồng ý (27/11). 4M đủ để tác tử chuyển giao học, vẫn còn đủ thời gian cho R06 (khoảng 7.4 giờ
+  trên máy C) trước 8/12. `configs/1-1-tricks.yaml` đã có hai mẹo, chỉ cần ghi đè `level`.
+- **Phương án đã cân nhắc**: tạo tệp cấu hình mới cho màn thưởng có mẹo: không cần, ghi đè `level` là đủ và ít tệp hơn.
+
+## R8. Đánh giá và phân tích thất bại
+
+- **Quyết định**: như feature 002 nhưng `--level <màn>` và tên tệp `ket-qua-<màn>.json`, `<màn>.mp4`. A phân tích từ
+  JSON 20 lượt của checkpoint nộp và checkpoint giữa lần chạy (ví dụ 5M), dùng script vẽ phân bố x của feature 004
+  nếu đã có; nếu chưa có, lập bảng tần suất x cuối lượt theo khoảng 100 pixel.
+- **Lý do**: giữ giao thức của đề; không phụ thuộc cứng vào feature 004.
