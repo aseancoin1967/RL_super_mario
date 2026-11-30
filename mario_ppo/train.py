@@ -62,8 +62,33 @@ def _device(name):
     return torch.device(name)
 
 
+def check_start_options(cfg):
+    """Từ chối khai báo cùng lúc init_from và resume (feature 003)."""
+    if cfg.get("init_from") and cfg.get("resume"):
+        raise ValueError(f"init_from và resume không dùng cùng nhau: init_from={cfg.get('init_from')}, "
+                         f"resume={cfg.get('resume')}")
+
+
+def load_init_weights(model, path, cfg_dict, device):
+    """Chỉ nạp trọng số mạng từ checkpoint `path`; không đụng optimizer, không lấy số bước (feature 003)."""
+    import torch
+    ck = torch.load(path, map_location=device, weights_only=False)
+    src = ck["config"]
+    for name, a, b in [("env.actions", src["env"]["actions"], cfg_dict["env"]["actions"]),
+                       ("env.frame_stack", src["env"]["frame_stack"], cfg_dict["env"]["frame_stack"]),
+                       ("model", src.get("model") or {}, cfg_dict.get("model") or {})]:
+        if a != b:
+            raise ValueError(f"init_from {path}: {name} khác nhau (checkpoint {a!r}, cấu hình hiện tại {b!r})")
+    try:
+        model.load_state_dict(ck["model"])
+    except RuntimeError as e:
+        raise ValueError(f"init_from {path}: trọng số không khớp mạng hiện tại: {e}") from e
+    print(f"init from {path} (step {ck.get('global_step')} of level {src.get('level')})")
+
+
 def train(cfg):
     """Huấn luyện theo cấu hình OmegaConf `cfg`; trả đường dẫn run_dir."""
+    check_start_options(cfg)
     import torch
 
     from mario_ppo.evaluate import run_episodes
@@ -89,6 +114,8 @@ def train(cfg):
     model = ActorCritic(n_actions, in_channels=cfg.env.frame_stack, **cfg_dict.get("model", {})).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr, eps=a.adam_eps)
     global_step = 0
+    if cfg.get("init_from"):
+        load_init_weights(model, cfg.init_from, cfg_dict, device)
     if cfg.resume:
         ck = torch.load(cfg.resume, map_location=device, weights_only=False)
         model.load_state_dict(ck["model"])
