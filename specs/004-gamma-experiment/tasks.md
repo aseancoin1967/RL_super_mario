@@ -61,12 +61,12 @@ mượn máy khi rảnh và dùng script vẽ cho phần báo cáo của mình; 
 
 **Lưu ý**: Ưu tiên máy C cho màn thưởng (feature 003) trước; chạy E01–E04 khi máy C, A hoặc B rảnh. **Chỉ chạy sau T003 đã commit.**
 
-- [ ] T009 [P] [US2] (C) Ghi trước 4 dòng E01–E04 vào bảng ở `docs/PLAN.md` mục 5; chạy **E01** (`gamma=0.9`, `seed=1`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4; nếu bị ngắt thì `resume` từ checkpoint cuối
-- [ ] T010 [P] [US2] (C / máy rảnh) Chạy **E02** (`gamma=0.9`, `seed=2`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4
-- [ ] T011 [P] [US2] (C / máy rảnh) Chạy **E03** (`gamma=0.99`, `seed=1`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4
-- [ ] T012 [P] [US2] (C / máy rảnh) Chạy **E04** (`gamma=0.99`, `seed=2`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4
-- [ ] T013 [US2] (C) So sánh 4 tệp `config.yaml` của E01–E04 xác nhận chỉ khác `algo.gamma`, `seed`, `run_dir` (và `torch_threads` nếu khác máy) (SC-003); chạy `evaluate.py` (20 lượt, `seed 2026`, `--level 1-1`) trên checkpoint cuối của cả 4 lần, lưu vào `eval-final.json` từng thư mục
-- [ ] T014 [US2] (C) Điền đủ thông số thực tế (phần cứng, số bước, `sps`, thời gian, `flag_rate` 20 lượt) của E01–E04 vào `docs/PLAN.md` mục 5; chép `config.yaml`, `progress.csv`, `evals.csv`, `eval-final.json` và checkpoint cuối của 4 lần chạy lên Google Drive nhóm (thư mục `exp-gamma/`)
+- [X] T009 [P] [US2] (C) Ghi trước 4 dòng E01–E04 vào bảng ở `docs/PLAN.md` mục 5; chạy **E01** (`gamma=0.9`, `seed=1`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4; nếu bị ngắt thì `resume` từ checkpoint cuối (29/11: xong 3.002.368 bước trên máy C RTX 3050 CUDA, 580.2 sps, 1h26m15s, không ngắt)
+- [X] T010 [P] [US2] (C / máy rảnh) Chạy **E02** (`gamma=0.9`, `seed=2`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4 (29/11: xong 3.002.368 bước trên máy C RTX 3050 CUDA, 589.7 sps, 1h24m51s, không ngắt)
+- [X] T011 [P] [US2] (C / máy rảnh) Chạy **E03** (`gamma=0.99`, `seed=1`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4 (29/11: xong 3.002.368 bước trên máy C RTX 3050 CUDA, 580.3 sps, 1h26m14s, không ngắt)
+- [X] T012 [P] [US2] (C / máy rảnh) Chạy **E04** (`gamma=0.99`, `seed=2`, 3M bước) theo lệnh ở `contracts/plot-and-experiment.md` mục 4 (30/11: xong 3.002.368 bước trên máy C RTX 3050 CUDA, 593.9 sps, 1h24m15s, không ngắt)
+- [X] T013 [US2] (C) So sánh 4 tệp `config.yaml` của E01–E04 xác nhận chỉ khác `algo.gamma`, `seed`, `run_dir` (và `torch_threads` nếu khác máy) (SC-003); chạy `evaluate.py` (20 lượt, `seed 2026`, `--level 1-1`) trên checkpoint cuối của cả 4 lần, lưu vào `eval-final.json` từng thư mục (E01 1.00, E02 1.00, E03 0.95, E04 1.00)
+- [X] T014 [US2] (C) Điền đủ thông số thực tế (phần cứng, số bước, `sps`, thời gian, `flag_rate` 20 lượt) của E01–E04 vào `docs/PLAN.md` mục 5 và chép `config.yaml`, `progress.csv`, `evals.csv`, `eval-final.json`, checkpoint cuối + ảnh đồ thị lên Google Drive nhóm (thư mục `exp-gamma/`) (30/11: đã xong)
 
 **Checkpoint**: Đủ số liệu 4 lần chạy + 4 kết quả đánh giá 20 lượt.
 
@@ -78,14 +78,14 @@ mượn máy khi rảnh và dùng script vẽ cho phần báo cáo của mình; 
 
 **Independent Test**: `specs/004-gamma-experiment/experiment-results.md` có bảng 4 lần chạy, mốc đạt 0.5/0.9, đường dẫn hình gộp seed và kết luận đối chiếu trực tiếp với `experiment-design.md`.
 
-- [ ] T015 [US4] (C) Chạy `python -m mario_ppo.plot curves --group ... --summary` để sinh hình so sánh gộp 2 seed (`gamma=0.9` vs `gamma=0.99`) và `plot hist` cho 4 tệp `eval-final.json`; lưu ảnh lên Drive cho báo cáo
-- [ ] T016 [US4] (C) Viết `specs/004-gamma-experiment/experiment-results.md`: bảng đánh giá 20 lượt theo cấu hình và seed, bảng bước đầu đạt `flag_rate` 0.5 & 0.9, nhận xét diễn biến `ep_return`, `x_pos`, `entropy`, `approx_kl`, `value_loss`/dao động giữa 2 seed, và kết luận so với giả thuyết (đúng / sai / chưa đủ bằng chứng, không kết luận vượt quá số liệu)
+- [X] T015 [US4] (C) Chạy `python -m mario_ppo.plot curves --group ... --summary` để sinh hình so sánh gộp 2 seed (`gamma=0.9` vs `gamma=0.99`: `runs/figures/exp-gamma-curves.png`) và `plot hist` cho 4 tệp `eval-final.json` (`runs/figures/exp-gamma-x-hist.png`); lưu ảnh lên Drive cho báo cáo
+- [X] T016 [US4] (C) Viết `specs/004-gamma-experiment/experiment-results.md`: bảng đánh giá 20 lượt theo cấu hình và seed, bảng bước đầu đạt `flag_rate` 0.5 & 0.9, nhận xét diễn biến `ep_return`, `x_pos`, `entropy`, `approx_kl`, `value_loss`/dao động giữa 2 seed, và kết luận so với giả thuyết (đúng / sai / chưa đủ bằng chứng, không kết luận vượt quá số liệu)
 
 ---
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T017 [P] (C) Kiểm tra `git diff 8840995 -- mario_ppo/evaluate.py` rỗng; `git diff 8840995 -- mario_ppo/env.py` không đổi ngoài feature 002; `git diff 8840995 -- configs/default.yaml` rỗng; `pytest -q` qua toàn bộ (FR-013)
+- [X] T017 [P] (C) Kiểm tra `git diff 8840995 -- mario_ppo/evaluate.py` rỗng; `git diff 8840995 -- mario_ppo/env.py` không đổi ngoài feature 002; `git diff 8840995 -- configs/default.yaml` rỗng; `pytest -q` qua toàn bộ (30/11: 53 passed) (FR-013)
 - [ ] T018 (C) Chạy `/speckit-converge` cho `specs/004-gamma-experiment` sau khi xong toàn bộ, cập nhật `tasks.md` và mở PR cuối (B review)
 
 ---

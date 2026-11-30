@@ -102,7 +102,10 @@ Chi tiết và task từng người: [specs/002-train-1-1/](../specs/002-train-1
 |---|---|---|---|---|---|---|---|---|
 | R01 | 1-1 | (không) | 1 | 5.001.216 | Máy C | 377 | **1.00** (step_005001216) | baseline; B phụ trách, C khởi chạy. Không bị ngắt, không kéo dài. Thời gian 3 giờ 41 phút (tổng bước / sps cuối; sps đo bằng đồng hồ của train.py từ lúc bắt đầu vòng lặp, gồm cả đánh giá ở checkpoint). Checkpoint nộp: 5M |
 | R02 | 1-1 | `NoProgressTruncation(200)` + `FlagBonus(5)` | 1 | 5.001.216 | Máy A | 302 | **1.00** (step_005001216; 4M, 4.5M cũng 1.00) | dự phòng; C phụ trách, A khởi chạy. Không bị ngắt. Thời gian 4 giờ 36 phút (đo như R01). 302 bước/giây cao hơn lần chạy thử trên máy A (171): chờ A xác nhận. Không nộp: R01 cũng 1.00 với cấu hình đơn giản hơn |
-| | | | | | | | | |
+| E01 | 1-1 | `total_steps=3M`, `gamma=0.9` (thí nghiệm 004) | 1 | 3.002.368 | Máy C (RTX 3050 CUDA) | 580.2 | **1.00** (step_003002368) | thí nghiệm γ (C); từ đầu, không mẹo, không bị ngắt. Thời gian 1 giờ 26 phút 15 giây. Đạt `flag_rate ≥ 0.5` tại 585.728, `≥ 0.9` tại 1.249.280 |
+| E02 | 1-1 | `total_steps=3M`, `gamma=0.9` (thí nghiệm 004) | 2 | 3.002.368 | Máy C (RTX 3050 CUDA) | 589.7 | **1.00** (step_003002368) | thí nghiệm γ (C); từ đầu, không mẹo, không bị ngắt. Thời gian 1 giờ 24 phút 51 giây. Đạt `flag_rate ≥ 0.5` tại 675.840, `≥ 0.9` tại 1.409.024 |
+| E03 | 1-1 | `total_steps=3M`, `gamma=0.99` (thí nghiệm 004) | 1 | 3.002.368 | Máy C (RTX 3050 CUDA) | 580.3 | **0.95** (step_003002368, 19/20) | thí nghiệm γ (C); từ đầu, không mẹo, không bị ngắt. Thời gian 1 giờ 26 phút 14 giây. Đạt `flag_rate ≥ 0.5` tại 1.183.744, `≥ 0.9` tại 2.146.304; 1 lượt chết x=2469 |
+| E04 | 1-1 | `total_steps=3M`, `gamma=0.99` (thí nghiệm 004) | 2 | 3.002.368 | Máy C (RTX 3050 CUDA) | 593.9 | **1.00** (step_003002368) | thí nghiệm γ (C); từ đầu, không mẹo, không bị ngắt. Thời gian 1 giờ 24 phút 15 giây. Đạt `flag_rate ≥ 0.5` tại 675.840, `≥ 0.9` tại 1.523.712 |
 
 Tốc độ đo khi chạy thử 200k bước (`algo.total_steps=200000`, cấu hình mặc định 16 env, `torch_threads=4`):
 
