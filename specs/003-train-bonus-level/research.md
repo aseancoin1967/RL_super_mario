@@ -172,3 +172,64 @@ R05 chạy tiếp trên máy C từ checkpoint 1.003.520 tới 10.002.432, khôn
 - **approx_kl, clipfrac** giảm dần theo tốc độ học tuyến tính, về 0 ở cuối (lr cuối 4e-8). Hai đỉnh kl sau 1M: 0.040
   ở bước 3.870.720 và 0.041 ở bước 6.774.784; cả hai là một lần cập nhật lẻ, dòng kế tiếp trở lại mức cũ.
 - **Mốc 4M (T020)**: dòng 4.001.792: chạm cờ 0.98, x 2.964.6; dòng 3.002.368: 0.93, 2.899.5. Không kẹt.
+
+## Phân tích thất bại (màn 6-1)
+
+T028, B viết thay A (01/12). Nguồn: đánh giá 20 lượt đúng giao thức của đề (`--level 6-1 --episodes 20 --seed 2026`,
+máy B, CPU) trên 10 checkpoint của R05, JSON ở `runs/6-1/transfer-s1/eval/step_*.json`. Video checkpoint chỉ ghi lượt
+tốt nhất (lượt chạm cờ) nên không thấy lượt chết; để xem nguyên nhân, B phát lại đúng các lượt đó bằng script ngoài repo
+`e:\BTL_RL\tools\death_frames.py` (chép logic `run_episodes` của `evaluate.py`, cùng seed, chỉ thêm lưu khung hình; không
+sửa `evaluate.py`). Cả 23 lượt chết khi phát lại có `x_pos` khớp JSON. Ảnh 5 khung hình trước lúc chết, hai histogram và
+JSON chép lên Drive thư mục `6-1-that-bai/`.
+
+### Tỉ lệ chạm cờ theo checkpoint (20 lượt)
+
+| Bước | 500k | 1M | 1.5M | 3M | 5M | 6M | 6.5M | **9M (nộp)** | 9.5M | 10M |
+|---|---|---|---|---|---|---|---|---|---|---|
+| flag_rate | 0.55 | 0.90 | 0.85 | 0.90 | 1.00 | 0.80 | 0.95 | **1.00** | 0.95 | 0.95 |
+| Số lượt chết | 9 | 2 | 3 | 2 | 0 | 4 | 1 | 0 | 1 | 1 |
+
+Tỉ lệ không tăng đều theo số bước: 5M đã 1.00 nhưng 6M chỉ 0.80. Vì vậy checkpoint nộp được chọn bằng đánh giá 20 lượt
+(T022–T024) chứ không lấy checkpoint cuối. Lượt chết của 9.5M và 10M là cùng một lượt (lượt 11, 25 bước noop đầu), cùng
+x 1641.
+
+Hình: `runs/figures/6-1-x-hist.png` (x cuối lượt của 500k, 1M, 6M, 9M), `runs/figures/6-1-deaths-hist.png` (23 lượt chết
+gộp). Vẽ bằng `python -m mario_ppo.plot hist ... --flag-x 2969 --bins 30`.
+
+### Mario chết ở đâu, vì sao
+
+Phân loại 23 lượt chết. B xem ảnh 12 lượt (ghi "xem ảnh"); 11 lượt còn lại xếp theo cùng cụm x, cùng diễn biến x ở 12
+bước cuối và `y_pos` (các lượt rơi hố đã xem ảnh đều có `y_pos` 251–255 lúc kết thúc; chết do quái có `y_pos` 89–224).
+
+| Nguyên nhân | Cụm x | Số lượt | Checkpoint | Mô tả |
+|---|---|---|---|---|
+| Rơi hố | 2180–2186 | 3 | 500k | dãy bậc nổi giữa các hố; nhảy hụt rơi xuống (xem ảnh x 2186) |
+| Rơi hố | 2661–2683 | 3 | 3M, 6M, 6.5M | hố sau đồi xanh; chạy nhảy nhưng rơi xuống (xem ảnh x 2674) |
+| Rơi hố | 2802–2813 | 5 | 500k, 1.5M | hố giữa cầu thang cuối và cột gạch cao trước cột cờ; x đứng ở 2802 vài bước trong lúc rơi thẳng xuống (xem ảnh x 2807) |
+| Spiny (Lakitu ném) | 525; 1374–1410 | 3 | 1M, 1.5M, 6M | Spiny bò tới chỗ Mario đứng trên bậc hoặc đỉnh cột gạch; ở x 1410 Mario đứng yên 12 bước cuối (xem ảnh x 525, 1374, 1410) |
+| Spiny (Lakitu ném) | 1969–2004 | 2 | 500k, 3M | Spiny ở trên cầu thang, Mario nhảy lên đúng chỗ đó (xem ảnh cả hai) |
+| Spiny, Lakitu | 2354–2403 | 4 | 500k, 6M | đỉnh cầu thang x ≈ 2354: Mario đứng ở đỉnh vài bước rồi nhảy vào Spiny trên đỉnh (xem ảnh x 2378), hoặc nhảy cao chạm trứng Spiny đang rơi cạnh Lakitu (xem ảnh x 2387) |
+| Cây ăn thịt | 1636–1641 | 3 | 1M, 9.5M, 10M | nhảy lên miệng ống xanh đúng lúc cây ăn thịt thò lên (xem ảnh x 1636, 1641) |
+
+- **Rơi hố (11/23)** là nguyên nhân nhiều nhất, tập trung ở checkpoint sớm (6 trong 9 lượt chết của 500k là rơi hố; cả 9
+  lượt đều ở nửa sau màn, x ≥ 1969). Từ 6.5M chỉ còn một lượt rơi hố (x 2674). Hố có vị trí cố định nên tác tử học được dần; lượt hụt
+  còn lại có thể do chính sách lấy mẫu ngẫu nhiên khi đánh giá (giao thức của đề), entropy ở cuối lần chạy vẫn 0.50.
+- **Spiny (9/23)** là chướng ngại di chuyển: Lakitu bay theo Mario và ném Spiny xuống, vị trí Spiny phụ thuộc thời
+  điểm, khác nhau giữa các lượt (noop đầu lượt 0–30 bước làm lệch thời điểm). Hay gặp ở đỉnh cầu thang và đỉnh cột gạch,
+  nơi chỗ đáp hẹp. Tác tử chỉ thấy Spiny qua 4 khung hình xếp chồng.
+- **Cây ăn thịt (3/23)**: chu kỳ thò lên của cây cố định nhưng thời điểm Mario tới ống khác nhau giữa các lượt. Đây là
+  lượt chết duy nhất của hai checkpoint cuối 9.5M và 10M, cùng một lượt.
+- Checkpoint nộp (9M) và 5M không có lượt chết nào trong 20 lượt của giao thức.
+
+### Nhóm đã thử gì
+
+- **Chọn màn dễ học**: chạy thử 1M trên 3 màn rồi chọn 6-1 theo tỉ lệ x/độ dài (research R6). Ở 2-1, sau 500k x chỉ ở
+  1.820–2.030 dù lượt dài ra (mục "Quan sát khi huấn luyện").
+- **Chuyển giao từ 1-1** (R01 5M, `init_from`): tác tử 6-1 đạt flag_rate 0.90 ở 1M.
+- **Huấn luyện đủ dài, chọn checkpoint bằng đánh giá 20 lượt**: đánh giá 3 checkpoint cuối, chọn 9M (1.00) thay cho 10M
+  (0.95).
+- **Mẹo định hình thưởng** (`NoProgressTruncation(200)` + `FlagBonus(5)`, R02): đã thử trên 1-1, không khác R01 ở thước
+  đo của đề. Trên 6-1 có phương án R06 dùng hai mẹo này nếu kẹt ở 4M, nhưng không kẹt nên không chạy.
+- **Chưa thử (đề xuất)**: tăng trọng số phạt chết trong `env.weights` (hiện 2) để tác tử thận trọng hơn ở đỉnh cầu thang
+  có Spiny; giảm dần `ent_coef` để chính sách bớt hành động ngẫu nhiên khi đã về đích ổn định. Cả hai phải chạy thí nghiệm
+  đổi một yếu tố mới kết luận được (constitution VI).
