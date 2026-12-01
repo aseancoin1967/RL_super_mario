@@ -85,3 +85,62 @@ Mỗi mục: **Quyết định**, **Lý do**, **Phương án đã cân nhắc**.
   JSON 20 lượt của checkpoint nộp và checkpoint giữa lần chạy (ví dụ 5M), dùng script vẽ phân bố x của feature 004
   nếu đã có; nếu chưa có, lập bảng tần suất x cuối lượt theo khoảng 100 pixel.
 - **Lý do**: giữ giao thức của đề; không phụ thuộc cứng vào feature 004.
+
+## Quan sát khi huấn luyện
+
+Mô tả số liệu, không kết luận nhân quả (constitution VI). Nguồn: `progress.csv` (trung bình 100 lượt gần nhất ở mỗi
+lần cập nhật) và `evals.csv` (5 lượt ở mỗi checkpoint) của R03 (2-1), R04 (3-1), R05 (6-1), đều khởi tạo từ R01 5M;
+R01 (1-1, từ đầu) đặt cạnh để tham khảo. Ba màn khác nhau về địa hình và độ khó, lại chạy trên ba máy, nên chênh lệch
+giữa các màn không quy được cho riêng việc chuyển giao.
+
+### Ba lần chạy thử (0 → 1M bước)
+
+| Lần chạy | Bước | x TB | Chạm cờ | Độ dài lượt | Entropy | approx_kl | clipfrac | value_loss |
+|---|---|---|---|---|---|---|---|---|
+| R03 2-1 | 4.096 | 512 | 0.00 | 68 | 0.947 | 0.030 | 0.258 | 1.020 |
+| | 503.808 | 1.822 | 0.01 | 290 | 0.851 | 0.017 | 0.142 | 0.104 |
+| | 1.003.520 | 1.844 | 0.06 | 373 | 1.283 | 0.014 | 0.121 | 0.054 |
+| R04 3-1 | 4.096 | 480 | 0.00 | 65 | 0.847 | 0.042 | 0.265 | 1.391 |
+| | 503.808 | 2.033 | 0.08 | 216 | 0.707 | 0.046 | 0.164 | 0.119 |
+| | 1.003.520 | 2.468 | 0.44 | 236 | 0.639 | 0.018 | 0.121 | 0.068 |
+| R05 6-1 | 4.096 | 578 | 0.00 | 69 | 0.731 | 0.053 | 0.249 | 1.309 |
+| | 503.808 | 2.649 | 0.58 | 250 | 0.643 | 0.021 | 0.164 | 0.039 |
+| | 1.003.520 | 2.861 | 0.86 | 252 | 0.546 | 0.020 | 0.127 | 0.021 |
+| R01 1-1 (từ đầu) | 4.096 | 470 | 0.00 | 97 | 1.938 | 0.008 | 0.107 | 1.249 |
+| | 503.808 | 2.360 | 0.22 | 250 | 0.785 | 0.009 | 0.113 | 0.122 |
+| | 1.003.520 | 2.995 | 0.84 | 281 | 0.647 | 0.007 | 0.088 | 0.048 |
+
+Bước đầu tiên chạm cờ (100 lượt) đạt ngưỡng:
+
+| Lần chạy | ≥ 0.05 | ≥ 0.5 | ≥ 0.8 |
+|---|---|---|---|
+| R03 2-1 | 700.416 | chưa đạt | chưa đạt |
+| R04 3-1 | 487.424 | 802.816 | chưa đạt |
+| R05 6-1 | 167.936 | 376.832 | 647.168 |
+| R01 1-1 (từ đầu) | 344.064 | 618.496 | 921.600 |
+
+- **Ngay sau khi chuyển giao**: ở lần cập nhật đầu, x trung bình trên cả ba màn mới (480–578) ngang R01 lúc trọng số
+  ngẫu nhiên (470); lượt ngắn hơn (65–69 bước so với 97). Chính sách 1-1 không đi xa hơn chính sách ngẫu nhiên ở màn
+  mới, Mario chết sớm.
+- **Entropy lúc đầu** 0.73–0.95, thấp hơn nhiều so với 1.94 của R01 lúc khởi tạo và gần mức 0.71 ở cuối R01: chính
+  sách mang theo độ tự tin của 1-1 sang màn mới. Sau đó mỗi màn đi một kiểu:
+  - 6-1 giảm khá đều, thấp nhất 0.52 (bước 638.976), còn 0.55 ở 1M; lớn nhất chỉ 0.84.
+  - 3-1 tăng vọt lên 1.54 ở bước 53.248 rồi giảm dần còn 0.64 ở 1M.
+  - 2-1 giảm còn 0.70 (bước 409.600), sau đó tăng lại lên 1.33 (bước 704.512) và 1.28 ở 1M. Từ 500k tới 1M x chỉ ở
+    1.820–2.030 trong khi độ dài lượt tăng từ 290 lên 373–460 bước: Mario sống lâu hơn nhưng không đi xa hơn.
+- **approx_kl, clipfrac ở lần cập nhật đầu** (0.030–0.053 và 0.25–0.27) cao gấp khoảng 4–7 lần và 2.3–2.5 lần so với
+  lần cập nhật đầu của R01 (0.008 và 0.107). Lần đầu này cũng là lúc Adam bắt đầu lại từ trạng thái rỗng và dữ liệu
+  đổi sang màn mới; chưa tách được yếu tố nào gây ra. Sau đó kl về 0.013–0.021, vẫn cao hơn R01 cùng giai đoạn (kl lớn
+  nhất 0.0125 trong 1M đầu); clipfrac về 0.12–0.16, ngang R01 (lớn nhất 0.147). kl lớn nhất sau lần đầu: 0.046 ở 3-1
+  (bước 503.808); không lần cập nhật nào vượt 0.06.
+- **value_loss** lần đầu 1.0–1.4 (ngang R01 khi khởi tạo: đầu value của 1-1 không ước lượng đúng lợi tức ở màn mới),
+  giảm về khoảng 0.1 sau 100k bước ở cả ba màn.
+- **6-1 so với R01**: 6-1 đạt các ngưỡng chạm cờ sớm hơn R01 trên 1-1 (0.5 ở 377k so với 618k; 0.8 ở 647k so với
+  922k). Không có lần chạy 6-1 từ đầu để so, và 6-1 ngắn hơn 1-1 (2969 so với 3161), nên không kết luận chuyển giao làm
+  học nhanh hơn.
+- **Đánh giá 5 lượt ở checkpoint** dao động mạnh so với 100 lượt huấn luyện: 6-1 cho 0.80 ở 500k nhưng 0.40 ở 1M
+  (20 lượt ở 1M: 0.90); 3-1 0.00 rồi 0.60; 2-1 0.00 cả hai lần dù có lượt tới x = 3026.
+
+### Lần chạy chính 6-1 (1M → 10M)
+
+(chờ R05 chạy tiếp trên máy C: entropy, kl, clipfrac, x sau 1M; R06 nếu có)
