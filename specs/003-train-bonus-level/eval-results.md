@@ -37,11 +37,48 @@ lượt checkpoint 1M của 6-1 đã đạt 0.90.
 
 ## 2. Bảng checkpoint (đánh giá chính thức, 20 lượt, seed 2026)
 
-(chờ T022)
+Lệnh (đúng giao thức của đề): `python -m mario_ppo.evaluate --ckpt <ckpt> --level 6-1 --episodes 20 --seed 2026 --out
+runs/6-1/transfer-s1/eval/step_<bước>.json`. Đánh giá trên máy B (Intel i5-1135G7, CPU), 01/12/2026. Không có R06.
 
-| Lần chạy | Bước | flag_rate | mean_x_pos |
-|---|---|---|---|
+| Lần chạy | Checkpoint | Bước | flag_rate (20 lượt) | mean_x_pos | Số bước mỗi lượt | Ghi chú |
+|---|---|---|---|---|---|---|
+| R05 transfer-s1 | step_001003520.pt | 1.003.520 | 0.90 (18/20) | 2824.4 | | chết ở x 1410, 1636; dự phòng |
+| R05 transfer-s1 | step_009003008.pt | 9.003.008 | **1.00** (20/20) | 2969.0 | 248 (cả 20 lượt) | **chọn nộp** |
+| R05 transfer-s1 | step_009502720.pt | 9.502.720 | 0.95 (19/20) | 2902.6 | 141–250 | lượt 11 chết ở x 1641 |
+| R05 transfer-s1 | step_010002432.pt | 10.002.432 | 0.95 (19/20) | 2902.6 | 141–251 | lượt 11 chết ở x 1641 |
+
+**Checkpoint nộp**: `runs/6-1/transfer-s1/checkpoints/step_009003008.pt` (B chọn 01/12, T024): flag_rate cao nhất
+trong 3 checkpoint cuối. Hai checkpoint sau cùng chết ở cùng lượt 11 (cùng giá trị noop ngẫu nhiên của seed 2026), cùng
+x 1641.
+
+Lệnh nộp chạy ở thư mục gốc, hai lần: `python -m mario_ppo.evaluate --ckpt
+runs/6-1/transfer-s1/checkpoints/step_009003008.pt --level 6-1 --episodes 20 --seed 2026 --out ket-qua-6-1.json --video
+6-1.mp4`. Cả hai lần flag_rate 1.00, mean_x_pos 2969, JSON giống hệt nhau (tái lập được, SC-003). Tạo
+`ket-qua-6-1.json`, `6-1.mp4` (không commit, chép lên Drive).
 
 ## 3. Thiết lập huấn luyện
 
-(chờ T027)
+Nguồn: `runs/6-1/transfer-s1/config-0-1M.yaml`, `config.yaml`, `progress.csv` (bản trên Drive). Dùng cho mục "Thiết lập
+huấn luyện" của báo cáo.
+
+- **Màn**: 6-1.
+- **Khởi tạo**: chuyển giao từ checkpoint 1-1 R01 `step_005001216.pt` (khóa `init_from`): chỉ nạp trọng số mạng; bộ
+  tối ưu Adam, số bước và lịch tốc độ học bắt đầu lại từ 0.
+- **Cấu hình**: giống hệt R01 (xem [eval-results 002](../002-train-1-1/eval-results.md)), chỉ khác `level: 6-1`,
+  `run_dir`, `algo.total_steps: 10000000` (tốc độ học giảm tuyến tính theo 10M bước) và `init_from`. Không mẹo huấn
+  luyện. `config-0-1M.yaml` là cấu hình đoạn đầu (có `init_from`); `config.yaml` là cấu hình đoạn chạy tiếp (có
+  `resume=.../step_001003520.pt` thay cho `init_from`), còn lại giống nhau.
+
+| Đoạn | Máy | Bước | Tốc độ | Thời gian |
+|---|---|---|---|---|
+| 0 → 1.003.520 | máy B: Intel i5-1135G7 (4 lõi/8 luồng), 7.8 GB RAM, CPU | 1.003.520 | 171 bước/giây | 1 giờ 37 phút (30/11 23:19 → 01/12 00:58) |
+| 1.003.520 → 10.002.432 | máy C: AMD Ryzen 7 7840HS, GPU RTX 3050 (CUDA, như E01–E04 của feature 004) | 8.998.912 | 580 bước/giây (489–598) | 4 giờ 19 phút (01/12, khoảng 06:49 → 11:07) |
+| **Tổng trên 6-1** | | **10.002.432** | | **5 giờ 56 phút** |
+
+Cộng 5.001.216 bước huấn luyện 1-1 trước đó (R01, 3 giờ 41 phút trên máy C, CPU): tổng 15.003.648 bước từ trọng số
+ngẫu nhiên. Checkpoint nộp ở bước 9.003.008 của 6-1.
+
+Thời gian = số bước của đoạn / sps dòng cuối của đoạn (đồng hồ của `train.py`). Giờ bắt đầu, kết thúc đoạn máy C suy
+từ giờ sửa tệp checkpoint trên Drive (giờ UTC, đã cộng 7): checkpoint 10M lúc 11:07:36, trừ 4 giờ 19 phút; C chưa
+nhắn giờ thật. Đoạn máy C dùng GPU suy từ tốc độ (580 bước/giây, bằng E01–E04 trên GPU của máy C; R01 trên CPU cùng máy
+chỉ 377): chờ C xác nhận.

@@ -2,7 +2,8 @@
 
 Bản nháp để A ghép vào báo cáo (đề mục 6). Số liệu lấy từ `runs/1-1/baseline-s1/config.yaml`, `progress.csv`,
 `evals.csv` của R01 (bản trên Drive) và [specs/002-train-1-1/eval-results.md](../../specs/002-train-1-1/eval-results.md).
-Cột 6-1 còn trống phần số bước, thời gian: điền khi lần chạy chính 6-1 xong (feature 003, T027).
+Số liệu 6-1 lấy từ [specs/003-train-bonus-level/eval-results.md](../../specs/003-train-bonus-level/eval-results.md).
+Còn chờ C xác nhận đoạn 1M → 10M chạy trên GPU và giờ thật.
 
 ---
 
@@ -38,10 +39,12 @@ tốc độ học bắt đầu lại từ đầu.
 
 | | 1-1 (R01) | 6-1 (R05) |
 |---|---|---|
-| Phần cứng | AMD Ryzen 7 7840HS (8 lõi/16 luồng), 16 GB RAM; huấn luyện trên CPU | 0 → 1M: Intel i5-1135G7, CPU; 1M → hết: (chờ) |
-| Số bước | 5.001.216 (1221 lần cập nhật) | (chờ) trên 6-1, cộng 5.001.216 bước của 1-1 trước đó |
-| Thời gian chạy | 3 giờ 41 phút | 0 → 1M: 1 giờ 37 phút; (chờ) |
-| Tốc độ | 377 bước/giây (thấp nhất 360, cao nhất 422) | 0 → 1M: 171 bước/giây; (chờ) |
+| Phần cứng | AMD Ryzen 7 7840HS (8 lõi/16 luồng), 16 GB RAM; huấn luyện trên CPU | 0 → 1M: Intel i5-1135G7 (4 lõi/8 luồng), 7.8 GB RAM, CPU; 1M → 10M: AMD Ryzen 7 7840HS, GPU RTX 3050 (CUDA) |
+| Số bước | 5.001.216 (1221 lần cập nhật) | 10.002.432 trên 6-1 (2442 lần cập nhật), sau 5.001.216 bước của 1-1 |
+| Checkpoint nộp | bước 5.001.216 | bước 9.003.008 |
+| Thời gian chạy | 3 giờ 41 phút | 5 giờ 56 phút (0 → 1M: 1 giờ 37 phút; 1M → 10M: 4 giờ 19 phút) |
+| Tốc độ | 377 bước/giây (thấp nhất 360, cao nhất 422) | 0 → 1M: 171 bước/giây; 1M → 10M: 580 bước/giây (489–598) |
+| flag_rate (20 lượt, seed 2026) | 1.00 | 1.00 |
 
 Thời gian là thời gian đo thật của vòng huấn luyện (tổng bước chia tốc độ cuối, đồng hồ `time.perf_counter()`), gồm cả
 các lần đánh giá 5 lượt ở mỗi checkpoint 500k bước.
@@ -72,8 +75,22 @@ giảm tuyến tính (ở bước cuối còn 1.4e-7), không phải dấu hiệ
 
 ### Màn 6-1
 
-(chờ lần chạy chính 6-1 xong: vẽ bằng `python -m mario_ppo.plot curves --run "R05=runs/6-1/transfer-s1/progress.csv"
---out runs/figures/6-1-curves.png`)
+![Hình 3.2](../../runs/figures/6-1-curves.png)
+
+**Hình 3.2.** Đường cong học R05 trên màn 6-1, khởi tạo từ trọng số checkpoint 1-1 (R01, 5M bước). Đoạn 0 → 1M chạy
+trên máy B, đoạn 1M → 10M chạy tiếp trên máy C từ checkpoint 1M. Cách đọc như hình 3.1.
+
+Ở lần cập nhật đầu, chính sách 1-1 chỉ đi được x trung bình 578 trên màn 6-1 (gần mức chính sách ngẫu nhiên ở hình
+3.1), nhưng học lại nhanh: tỉ lệ chạm cờ đạt 0.5 ở bước 376.832 và 0.8 ở bước 647.168, x đạt 2.861 ở 1M (cột cờ ở
+x = 2969). Sau 1M tiến bộ chậm lại: tỉ lệ chạm cờ lần đầu ≥ 0.95 ở bước 1.265.664, lần đầu 1.00 ở bước 4.194.304; từ 2M
+trở đi dao động 0.85–1.00 và từ 7M không xuống dưới 0.96. Ngay sau khi chạy tiếp ở 1M có một lần tụt xuống 0.64 (bước
+1.040.384), hồi lại sau khoảng 100k bước.
+
+Entropy bắt đầu ở 0.73, thấp hơn nhiều so với 1.94 khi 1-1 học từ đầu, vì chính sách đã được huấn luyện. Entropy dao
+động 0.47–0.68 tới khoảng 7M, giảm xuống thấp nhất 0.33 ở 8M rồi tăng lại tới 0.50 ở cuối; tỉ lệ chạm cờ trong đoạn
+này vẫn 0.97–1.00. Approx KL và clipfrac cao nhất ở lần cập nhật đầu sau khi chuyển giao (0.053 và 0.25, so với 0.008
+và 0.11 ở lần cập nhật đầu của 1-1), sau đó giảm dần theo tốc độ học và về 0 ở cuối. Ngoài lần đầu, có hai lần cập nhật
+lẻ kl lên khoảng 0.04 (bước 3.87M và 6.77M), dòng kế tiếp trở lại mức cũ.
 
 ---
 
@@ -82,3 +99,7 @@ Ghi chú cho người ghép báo cáo (xóa khi ghép):
   `python -m mario_ppo.plot curves --run "R01=runs/1-1/baseline-s1/progress.csv" --out runs/figures/1-1-curves.png
   --title "Màn 1-1: đường cong học R01 (baseline, seed 1)" --summary`, hoặc lấy trên Drive.
 - Đường "approx KL", "clipfrac" khá nhiễu; nếu cần gọn khi in, vẽ lại với `--smooth 10`.
+- Hình 3.2 vẽ bằng `python -m mario_ppo.plot curves --run "R05=runs/6-1/transfer-s1/progress.csv" --out
+  runs/figures/6-1-curves.png --title "Màn 6-1: đường cong học R05 (khởi tạo từ R01 5M, seed 1)" --summary`. Dòng
+  `--summary` in "≥ 0.9 tại 1007616" nhưng dòng đó chỉ tính trên 12 lượt (bộ đếm 100 lượt khởi động lại khi chạy tiếp);
+  mốc đúng khi đủ 100 lượt là 1.134.592. Đừng dùng số 1.007.616.

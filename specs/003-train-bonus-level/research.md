@@ -143,4 +143,32 @@ Bước đầu tiên chạm cờ (100 lượt) đạt ngưỡng:
 
 ### Lần chạy chính 6-1 (1M → 10M)
 
-(chờ R05 chạy tiếp trên máy C: entropy, kl, clipfrac, x sau 1M; R06 nếu có)
+R05 chạy tiếp trên máy C từ checkpoint 1.003.520 tới 10.002.432, không bị ngắt; không có R06 (mốc 4M không kẹt).
+
+| Bước | x TB | Chạm cờ | Độ dài lượt | Lợi tức | Entropy | approx_kl | clipfrac | lr |
+|---|---|---|---|---|---|---|---|---|
+| 1.003.520 | 2.861 | 0.86 | 252 | 93.6 | 0.546 | 0.020 | 0.127 | 2.25e-4 |
+| 2.002.944 | 2.883 | 0.90 | 244 | 94.3 | 0.580 | 0.013 | 0.109 | 2.00e-4 |
+| 3.002.368 | 2.900 | 0.93 | 245 | 94.9 | 0.636 | 0.010 | 0.108 | 1.75e-4 |
+| 4.001.792 | 2.965 | 0.98 | 249 | 97.1 | 0.621 | 0.009 | 0.105 | 1.50e-4 |
+| 5.001.216 | 2.954 | 0.99 | 247 | 96.8 | 0.538 | 0.006 | 0.048 | 1.25e-4 |
+| 7.000.064 | 2.933 | 0.97 | 246 | 96.1 | 0.551 | 0.003 | 0.029 | 7.5e-5 |
+| 8.003.584 | 2.969 | 1.00 | 248 | 97.3 | 0.333 | 0.002 | 0.025 | 5.0e-5 |
+| 10.002.432 | 2.940 | 0.98 | 247 | 96.3 | 0.503 | 0.000 | 0.000 | 4e-8 |
+
+- **Chỗ nối 1M**: bộ đếm 100 lượt gần nhất nằm trong tiến trình, không lưu trong checkpoint, nên sau khi chạy tiếp
+  6 dòng đầu chỉ tính trên 12–98 lượt (cột `episodes`); ví dụ dòng 1.007.616 (12 lượt) có chạm cờ 0.917, không so
+  được với 0.86 của dòng 1.003.520 (100 lượt). Khi đủ 100 lượt mới, chạm cờ tụt xuống thấp nhất 0.64 (x 2.556) ở bước
+  1.040.384, rồi hồi lại 0.86 ở 1.10M và ≥ 0.9 từ bước 1.134.592. Lúc chạy tiếp, Adam nạp lại từ checkpoint nhưng thống
+  kê chuẩn hóa phần thưởng ước lượng lại từ đầu (research R2) và môi trường khởi động lại; chưa tách được yếu tố nào
+  gắn với lần tụt này.
+- **Tiến bộ sau 1M chậm**: chạm cờ (đủ 100 lượt) lần đầu ≥ 0.9 ở bước 1.134.592, ≥ 0.95 ở bước 1.265.664, 1.00 ở bước
+  4.194.304. Từ 2M trở đi x 2.750–2.969, chạm cờ 0.85–1.00, lợi tức 89.8–97.3. Lần tụt thấp nhất sau 3M: 0.85 ở bước
+  3.842.048. Từ 7M chạm cờ không xuống dưới 0.96.
+- **Đánh giá 5 lượt ở checkpoint**: 1.00 ở 15/18 checkpoint từ 1.5M tới 10M; ba lần thấp là 3M (0.4: x 2804, 2807,
+  2405), 6M (0.8: x 1372), 6.5M (0.8: x 2808).
+- **Entropy** dao động 0.47–0.68 tới khoảng 7M, giảm nhanh từ 0.55 (7.0M) xuống thấp nhất 0.33 ở bước 8.011.776, rồi
+  tăng lại tới 0.50 ở cuối. Chạm cờ trong đoạn này vẫn 0.97–1.00.
+- **approx_kl, clipfrac** giảm dần theo tốc độ học tuyến tính, về 0 ở cuối (lr cuối 4e-8). Hai đỉnh kl sau 1M: 0.040
+  ở bước 3.870.720 và 0.041 ở bước 6.774.784; cả hai là một lần cập nhật lẻ, dòng kế tiếp trở lại mức cũ.
+- **Mốc 4M (T020)**: dòng 4.001.792: chạm cờ 0.98, x 2.964.6; dòng 3.002.368: 0.93, 2.899.5. Không kẹt.
