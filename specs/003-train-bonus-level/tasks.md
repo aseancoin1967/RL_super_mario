@@ -22,7 +22,7 @@ thử 6-1, chọn màn, lần chạy chính, đánh giá, hồ sơ; **(A)** đo 
 
 ## Phase 1: Setup
 
-- [ ] T001 (cả nhóm) `git pull origin main`; đặt `.specify/feature.json` = `{"feature_directory":"specs/003-train-bonus-level"}` (không commit); tải checkpoint nguồn R01 từ Drive về đúng đường dẫn `runs/1-1/baseline-s1/checkpoints/step_005001216.pt`, kiểm bằng `Test-Path` → `True`; đọc phần của mình trong specs/003-train-bonus-level/quickstart.md
+- [X] T001 (cả nhóm) `git pull origin main`; đặt `.specify/feature.json` = `{"feature_directory":"specs/003-train-bonus-level"}` (không commit); tải checkpoint nguồn R01 từ Drive về đúng đường dẫn `runs/1-1/baseline-s1/checkpoints/step_005001216.pt`, kiểm bằng `Test-Path` → `True`; đọc phần của mình trong specs/003-train-bonus-level/quickstart.md. 01/12: cả 3 máy đã chạy R03–R05 với `init_from` checkpoint R01 5M (có trong 3 `config.yaml`), nên coi như xong
 
 ---
 
@@ -74,7 +74,7 @@ màn được chọn.
 - [X] T012 (B) Tạo specs/003-train-bonus-level/eval-results.md với bảng màn ứng viên theo specs/003-train-bonus-level/data-model.md (cột: màn, độ dài, máy, x ở 1M, tỉ lệ, flag_rate ở 1M, chọn); điền độ dài từ T011. Ghi trước ba dòng R03 (2-1, máy C), R04 (3-1, máy A), R05 (6-1, máy B) vào bảng ở docs/PLAN.md mục 5: thay đổi so với mặc định = `init_from R01 5M`, seed 1. 30/11: đã tạo eval-results.md và ghi trước dòng R03–R05 trong PLAN.md; còn điền độ dài khi có T011
 - [X] T013 [P] [US2] (C) Sau khi PR T010 merge và `pytest -q` → 59 passed trên máy C: chạy R03 theo specs/003-train-bonus-level/quickstart.md bước 3 (`level=2-1 run_dir=runs/2-1/transfer-s1 seed=1 torch_threads=4 algo.total_steps=10000000 init_from=runs/1-1/baseline-s1/checkpoints/step_005001216.pt`); ghi giờ bắt đầu; thấy dòng `[eval] step 1003520: ...` thì Ctrl+C; ghi giờ dừng và `sps` dòng cuối; chép `progress.csv`, `evals.csv`, `config.yaml`, `checkpoints/step_000503808.pt` (hoặc checkpoint 500k có thật) và `checkpoints/step_001003520.pt` lên Drive thư mục `2-1/`. 01/12: đã có trên Drive (đủ hai checkpoint 500k, 1M), 555 bước/giây, khoảng 30 phút
 - [X] T014 [P] [US2] (A) Như T013 trên máy A với `level=3-1 run_dir=runs/3-1/transfer-s1` (R04); chép lên Drive thư mục `3-1/`. 01/12: đã có trên Drive (chỉ checkpoint 1M, không có 500k), 261 bước/giây, khoảng 1 giờ 4 phút
-- [ ] T015 [P] [US2] (B) Như T013 trên máy B với `level=6-1 run_dir=runs/6-1/transfer-s1` (R05); máy B chậm nhất (khoảng 148 bước/giây, khoảng 1.9 giờ), khởi chạy sớm nhất có thể. 30/11: R05 bắt đầu 23:19:51 trên máy B, chạy nền, tự dừng sau dòng eval 1.003.520; tự dừng 01/12 00:58:15 ở 1.003.520 (171 bước/giây, 1 giờ 37 phút); ở 1M x 2861.4 (0.964 độ dài), flag_rate 0.86; đánh giá 20 lượt checkpoint 1M: 0.90. File cho Drive gom ở e:\BTL_RL\drive-upload\6-1\, chờ B tải lên rồi tick
+- [X] T015 [P] [US2] (B) Như T013 trên máy B với `level=6-1 run_dir=runs/6-1/transfer-s1` (R05); máy B chậm nhất (khoảng 148 bước/giây, khoảng 1.9 giờ), khởi chạy sớm nhất có thể. 30/11: R05 bắt đầu 23:19:51 trên máy B, chạy nền, tự dừng sau dòng eval 1.003.520; tự dừng 01/12 00:58:15 ở 1.003.520 (171 bước/giây, 1 giờ 37 phút); ở 1M x 2861.4 (0.964 độ dài), flag_rate 0.86; đánh giá 20 lượt checkpoint 1M: 0.90. File cho Drive gom ở e:\BTL_RL\drive-upload\6-1\; 01/12 B đã tải lên Drive
 - [X] T016 [US2] (B) Khi đủ 3 lần chạy thử (một lần lỗi thì xét 2 màn còn lại, ghi lý do; còn máy rảnh thì có thể chạy thử 1-2 thay thế): đọc `x_pos`, `flag_rate` ở dòng đầu tiên có `global_step ≥ 1000000` trong 3 tệp `progress.csv`; điền bảng ở specs/003-train-bonus-level/eval-results.md; chọn theo research R6 (tỉ lệ cao nhất; chênh < 0.02 thì `flag_rate`; vẫn sát thì đánh giá 20 lượt checkpoint 1M của hai màn bằng `python -m mario_ppo.evaluate --ckpt ... --level <màn> --episodes 20 --seed 2026 --out runs/<màn>/transfer-s1/eval/step_001003520.json`); ghi màn thắng và lý do vào eval-results.md và cột ghi chú docs/PLAN.md mục 5 (SC-004: trong 1 ngày). 01/12: chọn 6-1 (tỉ lệ 0.964, so với 3-1 0.773 và 2-1 0.577)
 
 **Checkpoint**: đã chọn màn thưởng.
@@ -130,7 +130,7 @@ cấu hình, phần cứng, số bước, thời gian, kết quả, và Mario ha
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [X] T029 [P] (B) `git diff 8840995 -- mario_ppo/evaluate.py` rỗng; `git diff 8840995 -- mario_ppo/env.py` chỉ có dòng import và các dòng trong khối `if not eval_mode:` (từ feature 002); `git diff origin/main -- configs/default.yaml tests/test_*.py` không đổi tệp test có sẵn (constitution I, IV) 01/12: evaluate.py, default.yaml không đổi; env.py chỉ dòng import + khối mẹo (từ 002); tests/ chỉ thêm test_tricks, test_plot, test_transfer
-- [ ] T030 [P] (B) Thêm vào cuối specs/003-train-bonus-level/research.md mục "Quan sát khi huấn luyện": approx_kl, clipfrac, entropy, x_pos diễn biến thế nào sau khi chuyển giao, 3 màn chạy thử khác nhau ra sao (không kết luận nhân quả; R06 nếu có đổi 2 yếu tố, constitution VI)
+- [ ] T030 [P] (B) Thêm vào cuối specs/003-train-bonus-level/research.md mục "Quan sát khi huấn luyện": approx_kl, clipfrac, entropy, x_pos diễn biến thế nào sau khi chuyển giao, 3 màn chạy thử khác nhau ra sao (không kết luận nhân quả; R06 nếu có đổi 2 yếu tố, constitution VI). 01/12: đã viết phần 3 lần chạy thử 0 → 1M; còn phần lần chạy chính 1M → 10M
 - [ ] T031 (B) Chạy `/speckit-converge` cho specs/003-train-bonus-level, lặp đến khi báo Converged
 
 ---
