@@ -1,0 +1,22 @@
+# Khai báo nội dung gói nộp bài (Mục 7 đề bài)
+# Số nhóm điền khi thầy công bố hoặc truyền qua --group
+group_number: null
+
+report_pdf: bao-cao.pdf
+slides: slide.pptx
+
+levels:
+  "1-1":
+    config: runs/1-1/baseline-s1/config.yaml
+    progress: runs/1-1/baseline-s1/progress.csv
+    evals: runs/1-1/baseline-s1/evals.csv
+    checkpoint: runs/1-1/baseline-s1/checkpoints/step_005001216.pt
+    eval_json: ket-qua-1-1.json
+    video: 1-1.mp4
+  "6-1":
+    config: runs/6-1/transfer-s1/config.yaml
+    progress: runs/6-1/transfer-s1/progress.csv
+    evals: runs/6-1/transfer-s1/evals.csv
+    checkpoint: runs/6-1/transfer-s1/checkpoints/step_009003008.pt
+    eval_json: ket-qua-6-1.json
+    video: 6-1.mp4
