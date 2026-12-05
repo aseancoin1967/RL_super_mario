@@ -16,7 +16,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 (A) `git pull origin main`; đặt `.specify/feature.json` = `{"feature_directory":"specs/005-package-submission"}` (không commit); kiểm tra `.venv\Scripts\python.exe -m pytest -q` (với `$env:PYTHONUTF8="1"`) → `59 passed`; kiểm tra `.gitignore` đã có `nhom-*.zip` (nếu chưa thì bổ sung)
+- [X] T001 (A) `git pull origin main`; đặt `.specify/feature.json` = `{"feature_directory":"specs/005-package-submission"}` (không commit); kiểm tra `.venv\Scripts\python.exe -m pytest -q` (với `$env:PYTHONUTF8="1"`) → `59 passed`; kiểm tra `.gitignore` đã có `nhom-*.zip` (nếu chưa thì bổ sung)
 
 ---
 
@@ -24,7 +24,7 @@
 
 **Purpose**: Khai báo tường minh các tệp kết quả của `1-1` và `6-1`, báo cáo PDF và slide để cả nhóm dùng chung một cấu hình (FR-006).
 
-- [ ] T002 (A) Tạo `configs/submission.yaml` theo `specs/005-package-submission/data-model.md`: khai báo `group_number: null`, `levels.1-1` (`runs/1-1/baseline-s1/...`, `ket-qua-1-1.json`, `1-1.mp4`), `levels.6-1` (`runs/6-1/transfer-s1/...`, `ket-qua-6-1.json`, `6-1.mp4`), `report_pdf: bao-cao.pdf`, `slides: slide.pptx`
+- [X] T002 (A) Tạo `configs/submission.yaml` theo `specs/005-package-submission/data-model.md`: khai báo `group_number: null`, `levels.1-1` (`runs/1-1/baseline-s1/...`, `ket-qua-1-1.json`, `1-1.mp4`), `levels.6-1` (`runs/6-1/transfer-s1/...`, `ket-qua-6-1.json`, `6-1.mp4`), `report_pdf: bao-cao.pdf`, `slides: slide.pptx`
 
 ---
 
@@ -36,14 +36,14 @@
 
 ### Test trước (phải thấy đỏ)
 
-- [ ] T003 [US1] [US2] (A) Tạo `tests/test_package.py` đủ 6 nhóm test ở `specs/005-package-submission/contracts/package-and-verify.md` mục 2 (tạo gói sạch từ `HEAD`, từ chối khi thiếu tệp, `--allow-partial` cho gói thử, lặp lại `build` cho kết quả giống nhau, `verify` PASS gói hợp lệ, `verify` FAIL khi sửa `evaluate.py`/thêm tệp cấm/PDF > 8 trang); chạy `python -m pytest -q tests/test_package.py` → fail vì chưa có `mario_ppo/package.py` (đỏ)
+- [X] T003 [US1] [US2] (A) Tạo `tests/test_package.py` đủ 6 nhóm test ở `specs/005-package-submission/contracts/package-and-verify.md` mục 2 (tạo gói sạch từ `HEAD`, từ chối khi thiếu tệp, `--allow-partial` cho gói thử, lặp lại `build` cho kết quả giống nhau, `verify` PASS gói hợp lệ, `verify` FAIL khi sửa `evaluate.py`/thêm tệp cấm/PDF > 8 trang); chạy `python -m pytest -q tests/test_package.py` → fail vì chưa có `mario_ppo/package.py` (đỏ)
 
 ### Cài đặt `mario_ppo/package.py`
 
-- [ ] T004 [US1] (A) Cài phần `build` trong `mario_ppo/package.py`: đọc `configs/submission.yaml` bằng `OmegaConf`, trích xuất mã nguồn đã commit bằng `git ls-files -z` / `git show HEAD:<path>` (loại trừ tệp cấm: `.venv/`, `__pycache__/`, `.pytest_cache/`, `.specify/feature.json`, `runs/` ngoài manifest), kiểm tra đủ tệp kết quả (hỗ trợ `--allow-partial` cho gói thử), đóng gói thành `nhom-<số>.zip` (thư mục gốc `nhom-<số>/`), in số tệp và dung lượng MB
-- [ ] T005 [US2] (A) Cài hàm kiểm tra bất biến và PDF trong `mario_ppo/package.py`: so sánh `mario_ppo/evaluate.py` và nhánh `eval_mode` của `mario_ppo/env.py` trong gói giải nén với commit gốc `8840995` (FR-008); cài `count_pdf_pages(path)` bằng Python chuẩn kiểm tra báo cáo PDF ≤ 8 trang (FR-011); kiểm tra danh sách tệp cấm và tổng dung lượng (FR-012)
-- [ ] T006 [US2] (A) Cài lệnh con `verify` trong `mario_ppo/package.py`: giải nén zip vào `tempfile.TemporaryDirectory()` (không chạm thư mục làm việc, FR-015), chạy `python -m pytest -q` trên mã nguồn giải nén (hỗ trợ `--skip-pytest`), chạy lại `python -m mario_ppo.evaluate --ckpt ... --level <màn> --episodes 20 --seed 2026` so `flag_rate` với `ket-qua-<màn>.json` (hỗ trợ `--skip-eval`), in bảng `PASS / FAIL` từng mục và trả exit code `0` khi đạt 100%
-- [ ] T007 [US1] [US2] (A) Chạy `$env:PYTHONUTF8="1"; .venv\Scripts\python.exe -m pytest -q` → toàn bộ test qua (59 test cũ + test mới trong `tests/test_package.py`); kiểm tra `git diff 8840995 -- mario_ppo/evaluate.py` rỗng
+- [X] T004 [US1] (A) Cài phần `build` trong `mario_ppo/package.py`: đọc `configs/submission.yaml` bằng `OmegaConf`, trích xuất mã nguồn đã commit bằng `git ls-files -z` / `git show HEAD:<path>` (loại trừ tệp cấm: `.venv/`, `__pycache__/`, `.pytest_cache/`, `.specify/feature.json`, `runs/` ngoài manifest), kiểm tra đủ tệp kết quả (hỗ trợ `--allow-partial` cho gói thử), đóng gói thành `nhom-<số>.zip` (thư mục gốc `nhom-<số>/`), in số tệp và dung lượng MB
+- [X] T005 [US2] (A) Cài hàm kiểm tra bất biến và PDF trong `mario_ppo/package.py`: so sánh `mario_ppo/evaluate.py` và nhánh `eval_mode` của `mario_ppo/env.py` trong gói giải nén với commit gốc `8840995` (FR-008); cài `count_pdf_pages(path)` bằng Python chuẩn kiểm tra báo cáo PDF ≤ 8 trang (FR-011); kiểm tra danh sách tệp cấm và tổng dung lượng (FR-012)
+- [X] T006 [US2] (A) Cài lệnh con `verify` trong `mario_ppo/package.py`: giải nén zip vào `tempfile.TemporaryDirectory()` (không chạm thư mục làm việc, FR-015), chạy `python -m pytest -q` trên mã nguồn giải nén (hỗ trợ `--skip-pytest`), chạy lại `python -m mario_ppo.evaluate --ckpt ... --level <màn> --episodes 20 --seed 2026` so `flag_rate` với `ket-qua-<màn>.json` (hỗ trợ `--skip-eval`), in bảng `PASS / FAIL` từng mục và trả exit code `0` khi đạt 100%
+- [X] T007 [US1] [US2] (A) Chạy `$env:PYTHONUTF8="1"; .venv\Scripts\python.exe -m pytest -q` → toàn bộ test qua (59 test cũ + test mới trong `tests/test_package.py`); kiểm tra `git diff 8840995 -- mario_ppo/evaluate.py` rỗng
 
 ---
 
@@ -60,7 +60,7 @@
 
 **Goal**: Có danh sách duyệt tay, đủ báo cáo PDF (≤ 8 trang) + slide + `1-1` + `6-1`, gói chính thức `nhom-<số>.zip` đạt 100% `verify` trước 15/12/2026 (FR-013, SC-001 đến SC-005).
 
-- [ ] T010 [P] [US3] (A) Tạo `specs/005-package-submission/submission-checklist.md` liệt kê đầy đủ các mục duyệt tay: 6 mục báo cáo theo Mục 6 đề, tên màn thưởng (`6-1`), ghi rõ chuyển giao từ `1-1`, bảng `pytest`, phân công thành viên, slide trình chiếu, tên & MSSV thành viên; mỗi mục có cột `Người kiểm`, `Ngày`, `Trạng thái`
+- [X] T010 [P] [US3] (A) Tạo `specs/005-package-submission/submission-checklist.md` liệt kê đầy đủ các mục duyệt tay: 6 mục báo cáo theo Mục 6 đề, tên màn thưởng (`6-1`), ghi rõ chuyển giao từ `1-1`, bảng `pytest`, phân công thành viên, slide trình chiếu, tên & MSSV thành viên; mỗi mục có cột `Người kiểm`, `Ngày`, `Trạng thái`
 - [X] T011 [P] (B) Cung cấp đủ tệp màn `1-1` và màn thưởng `6-1` trên Google Drive nhóm (`config.yaml`, `progress.csv`, `evals.csv`, checkpoint nộp, `ket-qua-*.json`, `*.mp4`) để A tải về đặt đúng đường dẫn trong `configs/submission.yaml`. 05/12: Drive `RL-project/1-1-R01` đủ config.yaml, progress.csv, evals.csv, step_005001216.pt (C tải 25/11), ket-qua-1-1.json, 1-1.mp4 (B tải 26/11); `RL-project/6-1-nop` đủ tệp 6-1 (B tải 01/12)
 - [ ] T012 [P] (A, B, C) Hoàn thiện nội dung báo cáo (A viết phần wrappers + phân tích thất bại + phân công, rồi ghép bài của B, C thành `bao-cao.pdf` ≤ 8 trang) và slide trình chiếu (`slide.pptx` do C ghép)
 - [ ] T013 [US1] [US2] (A) Chạy đóng gói chính thức `python -m mario_ppo.package build --group <số-nhóm> --out nhom-<số-nhóm>.zip` và `python -m mario_ppo.package verify --zip nhom-<số-nhóm>.zip`; xác nhận tất cả mục `PASS` (đủ tệp, không tệp cấm, `evaluate.py` & `eval_mode` không đổi, PDF ≤ 8 trang, `pytest` qua hết, `evaluate.py` tái lập `1.00` cho cả `1-1` và `6-1`)
