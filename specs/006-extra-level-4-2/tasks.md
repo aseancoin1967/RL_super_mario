@@ -26,7 +26,7 @@ không dừng; kẹt (từ 2M) thì B báo người dùng, không ai tự bật 
 ## Phase 1: Setup
 
 - [X] T001 (B) Khi người dùng bảo: commit specs/006-extra-level-4-2/ (spec.md, plan.md, research.md, data-model.md, contracts/run-and-handoff.md, quickstart.md, checklists/requirements.md, tasks.md) trên nhánh `huyhung`, mở PR; A review, merge khi được đồng ý. Không có dòng ghi công, không add `ket-qua-*.json`, `runs/`, docs/NHAT_KY_B.md. 05/12: commit 3329af3, PR #25 merge (d426daa) theo lệnh người dùng, chưa qua A review
-- [ ] T002 (B) Gửi C đường dẫn specs/006-extra-level-4-2/quickstart.md và contracts/run-and-handoff.md (sau khi T001 merge); hẹn giờ khởi chạy muộn nhất 8/12 khoảng 12:00 ([research R9](research.md)); ghi giờ hẹn vào docs/NHAT_KY_B.md
+- [X] T002 (B) Gửi C đường dẫn specs/006-extra-level-4-2/quickstart.md và contracts/run-and-handoff.md (sau khi T001 merge); hẹn giờ khởi chạy muộn nhất 8/12 khoảng 12:00 ([research R9](research.md)); ghi giờ hẹn vào docs/NHAT_KY_B.md. 05/12 (trước 17:10): B đã nhắn C (feature 006 đã ở main, pull rồi đọc quickstart + contract, việc T003–T006, T009, T011, T015, khởi chạy muộn nhất trưa 8/12); chờ C báo giờ khởi chạy
 
 ---
 
