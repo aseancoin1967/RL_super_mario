@@ -256,4 +256,4 @@ Có đủ hồ sơ để tái tạo checkpoint nộp 4-2 và để báo cáo ghi
   checkpoint qua Drive; đánh giá chọn checkpoint nộp (US3) chạy trên máy B hoặc máy C. Kết quả xác định theo seed,
   không phụ thuộc máy (R05 chạy lệnh nộp 2 lần ra cùng JSON).
 - Mã lần chạy R06, thư mục `runs/4-2/transfer-s1` (đã chốt ở research R2).
-- Giờ sửa tệp trong zip tải từ Drive là UTC; cộng 7 giờ khi suy giờ chạy.
+- Giờ sửa tệp trong zip tải từ Drive: cộng 15 giờ để ra giờ Việt Nam khi suy giờ chạy (sửa 12/12 theo giờ C báo).

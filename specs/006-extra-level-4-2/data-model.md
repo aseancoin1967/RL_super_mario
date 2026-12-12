@@ -14,7 +14,7 @@ Không có dữ liệu mới trong mã. Đây là các bản ghi vận hành và
 | Seed | 1 |
 | Ngân sách | `algo.total_steps=10000000`; dừng thật ở 10.002.432 hoặc sớm hơn theo [research R5](research.md) |
 | Máy, thiết bị | máy C; CPU hay CUDA ghi theo kiểm trước khi chạy |
-| Giờ bắt đầu, kết thúc | C báo; nếu suy từ giờ tệp tải từ Drive thì cộng 7 giờ (Drive ghi UTC) |
+| Giờ bắt đầu, kết thúc | C báo; nếu suy từ giờ tệp trong zip tải từ Drive thì cộng 15 giờ |
 | Bước/giây | cột `sps` dòng cuối `progress.csv` |
 | Tệp sinh ra | `config.yaml`, `progress.csv`, `evals.csv`, `checkpoints/step_*.pt` (mỗi 500k), `videos/`, `eval/step_*.json` |
 
