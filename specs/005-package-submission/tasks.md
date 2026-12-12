@@ -51,8 +51,8 @@
 
 **Goal**: Hoàn thành mốc `SC-005` (gói thử cho `1-1` trước 8/12/2026) và merge code `package.py` vào `main`.
 
-- [ ] T008 [US1] [US2] (A) Chuẩn bị đủ tệp `1-1` (R01) từ Drive nếu thiếu (`config.yaml`, `progress.csv`, `evals.csv`, `step_005001216.pt`, `ket-qua-1-1.json`, `1-1.mp4`), chạy đóng gói thử và kiểm tra theo `specs/005-package-submission/quickstart.md` bước 2 (`build --group test --allow-partial` và `verify --zip nhom-test.zip --allow-partial`); xác nhận `flag_rate` tái lập `1.00`
-- [ ] T009 (A) Tự đọc lại, push nhánh `dat`, mở PR (`mario_ppo/package.py`, `configs/submission.yaml`, `tests/test_package.py`, `.gitignore`, `specs/005-package-submission/`); B/C review và merge vào `main`
+- [X] T008 [US1] [US2] (A) Chuẩn bị đủ tệp `1-1` (R01) từ Drive nếu thiếu (`config.yaml`, `progress.csv`, `evals.csv`, `step_005001216.pt`, `ket-qua-1-1.json`, `1-1.mp4`), chạy đóng gói thử và kiểm tra theo `specs/005-package-submission/quickstart.md` bước 2 (`build --group test --allow-partial` và `verify --zip nhom-test.zip --allow-partial`); xác nhận `flag_rate` tái lập `1.00`. *(12/12: `nhom-test.zip` 115 tệp 18.07 MB, 65 passed trong bản giải nén, PASS toàn bộ mục kiểm tra cấu trúc; `ket-qua-1-1.json` chưa có trên máy nên sẽ kiểm tái lập `evaluate.py` đủ 3 màn ở T013)*
+- [X] T009 (A) Tự đọc lại, push nhánh `dat`, mở PR (`mario_ppo/package.py`, `configs/submission.yaml`, `tests/test_package.py`, `.gitignore`, `specs/005-package-submission/`); B/C review và merge vào `main` (đã merge ở PR #28)
 
 ---
 

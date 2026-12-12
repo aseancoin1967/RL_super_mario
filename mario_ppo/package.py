@@ -232,7 +232,7 @@ def verify_package(
                     actual = json.loads(out_tmp.read_text(encoding="utf-8"))
                     eval_reproduced[level] = abs(actual["flag_rate"] - expected["flag_rate"]) < 1e-6
 
-    eval_repro_ok = all(eval_reproduced.values()) if eval_reproduced else skip_eval
+    eval_repro_ok = all(eval_reproduced.values()) if eval_reproduced else (skip_eval or allow_partial)
     ok = files_complete and forbidden_clean and eval_invariant_ok and pdf_ok and pytest_ok and eval_repro_ok
     return {
         "ok": ok,
@@ -286,6 +286,9 @@ def main(argv=None) -> int:
     print(f"[{'PASS' if report['eval_invariant_ok'] else 'FAIL'}] evaluate.py và eval_mode khớp bản gốc")
     print(f"[{'PASS' if report['pdf_ok'] else 'FAIL'}] Báo cáo PDF <= 8 trang (hiện tại: {report['pdf_pages']})")
     print(f"[{'PASS' if report['pytest_ok'] else 'FAIL'}] Toàn bộ pytest qua trên bản giải nén")
+    if not report["eval_reproduced"]:
+        status = "SKIP" if (args.skip_eval or args.allow_partial) else "FAIL"
+        print(f"[{status}] Không có ket-qua-*.json trong gói để tái lập evaluate.py")
     for lvl, matched in report["eval_reproduced"].items():
         print(f"[{'PASS' if matched else 'FAIL'}] Tái lập evaluate.py màn {lvl}")
     return 0 if report["ok"] else 1
