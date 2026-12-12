@@ -20,3 +20,10 @@ levels:
     checkpoint: runs/6-1/transfer-s1/checkpoints/step_009003008.pt
     eval_json: ket-qua-6-1.json
     video: 6-1.mp4
+  "4-2":
+    config: runs/4-2/transfer-nofarm-s1/config.yaml
+    progress: runs/4-2/transfer-nofarm-s1/progress.csv
+    evals: runs/4-2/transfer-nofarm-s1/evals.csv
+    checkpoint: runs/4-2/transfer-nofarm-s1/checkpoints/step_004501504.pt
+    eval_json: ket-qua-4-2.json
+    video: 4-2.mp4
