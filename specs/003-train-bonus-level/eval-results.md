@@ -72,13 +72,13 @@ huấn luyện" của báo cáo.
 | Đoạn | Máy | Bước | Tốc độ | Thời gian |
 |---|---|---|---|---|
 | 0 → 1.003.520 | máy B: Intel i5-1135G7 (4 lõi/8 luồng), 7.8 GB RAM, CPU | 1.003.520 | 171 bước/giây | 1 giờ 37 phút (30/11 23:19 → 01/12 00:58) |
-| 1.003.520 → 10.002.432 | máy C: AMD Ryzen 7 7840HS, GPU RTX 3050 (CUDA, như E01–E04 của feature 004) | 8.998.912 | 580 bước/giây (489–598) | 4 giờ 19 phút (01/12, khoảng 06:49 → 11:07) |
+| 1.003.520 → 10.002.432 | máy C: AMD Ryzen 7 7840HS, GPU RTX 3050 (CUDA, như E01–E04 của feature 004) | 8.998.912 | 580 bước/giây (489–598) | 4 giờ 19 phút (01/12, 14:48:45 → 19:07:50) |
 | **Tổng trên 6-1** | | **10.002.432** | | **5 giờ 56 phút** |
 
 Cộng 5.001.216 bước huấn luyện 1-1 trước đó (R01, 3 giờ 41 phút trên máy C, CPU): tổng 15.003.648 bước từ trọng số
 ngẫu nhiên. Checkpoint nộp ở bước 9.003.008 của 6-1.
 
-Thời gian = số bước của đoạn / sps dòng cuối của đoạn (đồng hồ của `train.py`). Giờ bắt đầu, kết thúc đoạn máy C suy
-từ giờ sửa tệp checkpoint trên Drive (giờ UTC, đã cộng 7): checkpoint 10M lúc 11:07:36, trừ 4 giờ 19 phút; C chưa
-nhắn giờ thật. Đoạn máy C dùng GPU suy từ tốc độ (580 bước/giây, bằng E01–E04 trên GPU của máy C; R01 trên CPU cùng máy
-chỉ 377): chờ C xác nhận.
+Thời gian = số bước của đoạn / sps dòng cuối của đoạn (đồng hồ của `train.py`). Giờ bắt đầu, kết thúc và
+thiết bị của đoạn máy C do C báo ngày 12/12 (GPU RTX 3050 Laptop, torch 2.11.0+cu128; R01 trên cùng máy chạy CPU, 377
+bước/giây). Bản trước ghi 06:49 → 11:07 là sai: giờ tệp trong zip Drive phải cộng 15, không phải 7, mới ra giờ Việt Nam
+(checkpoint 10M: 04:07:36 + 15 giờ = 19:07:36).

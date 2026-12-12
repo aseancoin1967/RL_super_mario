@@ -44,7 +44,8 @@ Không ai được tự bật mẹo, đổi màn, đổi cấu hình hay đổi 
 | Mỗi lần đánh giá 20 lượt | `eval/step_<N>.json` |
 | Khi dừng | toàn bộ `runs/4-2/transfer-s1/` trừ checkpoint; các checkpoint có JSON và 3 checkpoint cuối; giờ kết thúc; ngắt bao nhiêu lần |
 
-Giờ: C ghi giờ Việt Nam theo đồng hồ máy. B suy giờ từ tệp tải từ Drive thì cộng 7 giờ.
+Giờ: C ghi giờ Việt Nam theo đồng hồ máy. B suy giờ từ tệp trong zip tải từ Drive thì cộng 15 giờ
+(sửa 12/12: trước ghi 7 là sai).
 
 ## 4. Tệp B tạo
 

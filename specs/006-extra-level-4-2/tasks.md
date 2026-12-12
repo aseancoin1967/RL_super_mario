@@ -84,7 +84,7 @@ người dùng quyết (FR-007, FR-007a, FR-008).
 
 **Independent Test**: chạy lại lệnh "Tệp nộp" ở contract §1 trên checkpoint đã chọn ra cùng `flag_rate` như trong bảng.
 
-- [ ] T016 [US3] (B) Tải tệp C gửi ở T015 từ Drive về máy B, đặt đúng runs/4-2/transfer-s1/ (checkpoints/, eval/, progress.csv, evals.csv, config*.yaml); kiểm progress.csv không trùng hoặc nhảy bước (nếu có chạy tiếp), dòng cuối đúng bước dừng. Suy giờ từ giờ tệp trong zip thì cộng 7 giờ
+- [ ] T016 [US3] (B) Tải tệp C gửi ở T015 từ Drive về máy B, đặt đúng runs/4-2/transfer-s1/ (checkpoints/, eval/, progress.csv, evals.csv, config*.yaml); kiểm progress.csv không trùng hoặc nhảy bước (nếu có chạy tiếp), dòng cuối đúng bước dừng. Suy giờ từ giờ tệp trong zip thì cộng 15 giờ
 - [ ] T017 [US3] (B) Đánh giá 20 lượt (lệnh "Đánh giá 20 lượt" ở contract §1) cho từng checkpoint trong 3 checkpoint cuối của runs/4-2/transfer-s1/checkpoints/ chưa có JSON trong runs/4-2/transfer-s1/eval/; ghi thời gian mỗi lần đánh giá
 - [ ] T018 [US3] (B) Lập bảng ở eval-results.md mục 2b: mọi tệp runs/4-2/transfer-s1/eval/step_*.json (global_step, flag_rate, x trung bình, x xa nhất, ai chạy, máy); chọn checkpoint nộp theo FR-010 (flag_rate cao nhất, hòa thì x trung bình cao hơn); ghi lý do
 - [ ] T019 [US3] (B) Chạy lệnh "Tệp nộp" ở contract §1 hai lần trên checkpoint đã chọn (`--out ket-qua-4-2.json --video 4-2.mp4`, lần 2 ra tệp tạm trong scratchpad); so hai JSON phải cùng `flag_rate` (và cùng `x_pos`); ghi kết quả vào eval-results.md mục 2b. Nếu checkpoint nộp có `flag_rate` 0.00: không tạo tệp nộp, báo người dùng quyết nộp hay không
