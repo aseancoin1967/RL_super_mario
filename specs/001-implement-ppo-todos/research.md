@@ -134,3 +134,46 @@ gặp khi ghép và chạy pipeline trên Windows.
   lớn bất thường so với phạt chết.
 - **Cách sửa**: đặt thưởng chạm cờ 5 (khoảng 5% tổng thưởng x của cả màn) trước khi A cài wrapper.
 - **Bài học**: đọc thang đo thật của phần thưởng trong môi trường trước khi chọn hệ số định hình thưởng.
+
+## Lỗi đã gặp (C)
+
+Phần `mario_ppo/ppo.py` (GAE, các mất mát PPO, `ppo_update`) qua đủ 18/18 bài kiểm tra (`test_gae.py` 8, `test_ppo.py` 10)
+mà không gặp lỗi thuật toán lớn, chỉ cần lưu ý sao chép `truncated` và `final_values` trong `compute_gae` để không sửa tensor
+đầu vào tại chỗ ở bước cuối t = T - 1, và dùng `std(unbiased=False)` khi chuẩn hóa lợi thế trên mini-batch. Các lỗi thực tế
+gặp nhiều hơn ở bước vẽ đồ thị, môi trường GPU và huấn luyện màn 4-2.
+
+### 1. Lỗi tách nhãn chứa dấu `=` trong `mario_ppo/plot.py` (feature 004)
+
+- **Hiện tượng**: chạy lệnh `python -m mario_ppo.plot curves --group "gamma=0.9=runs/.../progress.csv,..."` báo
+  `Không tìm thấy tệp tiến trình: '0.9=runs\...'`.
+- **Nguyên nhân**: hàm `_parse_label_value` dùng `spec.split("=", 1)` nên tách tại dấu `=` đầu tiên bên trong nhãn
+  (`gamma=0.9`) thay vì dấu `=` ngăn cách giữa nhãn và đường dẫn.
+- **Cách sửa**: đổi sang `spec.rsplit("=", 1)` và bổ sung test hồi quy dùng nhãn có dấu `=` trong `tests/test_plot.py`.
+
+### 2. Biểu đồ histogram `x_pos` bị chồng cột khi nhiều lần chạy đều chạm cờ (feature 004)
+
+- **Hiện tượng**: khi vẽ chồng 4 lần chạy E01–E04 trên cùng một trục, 79/80 lượt đều chạm cờ ở x = 3161 nên 4 cột đè lên
+  nhau thành một khối duy nhất, không phân biệt được từng cấu hình.
+- **Cách sửa**: đổi `plot_x_hist` sang dạng các hàng con tách biệt chung trục hoành (small multiples), ghi trực tiếp số lượt
+  trên đỉnh mỗi cột, và thêm tùy chọn `--metric steps` để vẽ phân bố số bước hoàn thành mỗi lượt.
+
+### 3. `uv sync` mặc định cài PyTorch bản CPU trên máy có GPU
+
+- **Hiện tượng**: máy C có RTX 3050 6 GB nhưng `torch.cuda.is_available()` trả về `False`; chạy R01 trên CPU đạt khoảng 377
+  bước/giây.
+- **Nguyên nhân**: `uv.lock` lấy `torch` từ PyPI, trên Windows mặc định là bản CPU (phù hợp với máy B không có GPU).
+- **Cách sửa**: cài đè cục bộ `torch==2.11.0+cu128` vào `.venv` máy C bằng `uv pip install --no-deps --force-reinstall` (giữ
+  `numpy<2`, không sửa `pyproject.toml`/`uv.lock` để không ảnh hưởng máy khác), tốc độ tăng lên khoảng 550–650 bước/giây cho
+  feature 003, 004 và 006.
+
+### 4. Reward hacking (cày điểm) trên màn 4-2 với trọng số mặc định (feature 006)
+
+- **Hiện tượng**: R06 (trọng số mặc định `[1, 1, 2, 0.05, 0.05]`) kẹt suốt 4 triệu bước tại ống xanh x = 1234
+  (`flag_rate` = 0.00), nhưng `ep_return` tăng từ 106 (mốc 500k) lên 144–165 (các mốc từ 1.5M, cao nhất 173) và độ dài lượt ở
+  các mốc đó phình lên khoảng 1.200–1.400 bước.
+- **Nguyên nhân**: tách riêng 5 thành phần thưởng của một lượt trên checkpoint 4M cho thấy tác tử đứng cày điểm (score =
+  77.900, riêng thành phần enemy = +126.50, tổng `ep_return` = +157.20), cao hơn hẳn lợi tức của việc đi về đích (khoảng 100).
+  Đo lại trung bình 20 lượt cũng ra kết luận này (174.8 so với 106.0, xem
+  [eval-results 006 mục 2a](../006-extra-level-4-2/eval-results.md)).
+- **Cách sửa**: chạy lần mới R07 chỉ đổi trọng số thưởng xu và quái về 0 (`env.weights=[1, 1, 2, 0, 0]`, không thêm wrapper
+  mẹo) → đã qua ống ở mốc 500k (`x_pos` = 2352) và đạt `flag_rate` = 1.00 (20/20) ở 4.5M bước.
