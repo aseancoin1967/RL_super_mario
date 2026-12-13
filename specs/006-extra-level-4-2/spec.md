@@ -23,6 +23,15 @@
 - Q: Ai chạy đánh giá 20 lượt khi tới ngưỡng kiểm dừng sớm? → A: A: C chạy lệnh đánh giá của đề trên máy C (song
   song với huấn luyện), gửi JSON cho B; B quyết dừng.
 
+### Session 2026-12-13 (ghi lại sau khi huấn luyện xong)
+
+- Đổi cấu hình sau khi kẹt (theo FR-008): R06 chạy đúng FR-002 nhưng kẹt ở x 1234 vì cày điểm. Ngày 06/12 B đưa các hướng xử
+  lý, C chọn đặt trọng số thưởng xu, quái từ 0.05 về 0 và chạy lại từ checkpoint 6-1 với mã mới R07
+  (`runs/4-2/transfer-nofarm-s1`). Với R07, FR-002 được hiểu là: giống R05 trừ màn, nguồn khởi tạo, thư mục và hai trọng số
+  này; các phần khác của FR-002 giữ nguyên.
+- Checkpoint nộp là của **R07**, không phải R06. Những chỗ ghi R06 hoặc `runs/4-2/transfer-s1` trong spec, plan, research là kế
+  hoạch trước khi chạy; kết quả thật ở [eval-results.md](eval-results.md).
+
 ## User Scenarios & Testing *(mandatory)*
 
 Người dùng: B (phụ trách: chuẩn bị lệnh chạy, theo dõi, đánh giá, hồ sơ), C (có máy nhanh nhất, bấm chạy, chạy

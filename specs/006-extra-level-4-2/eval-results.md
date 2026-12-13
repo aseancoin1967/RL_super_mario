@@ -7,7 +7,8 @@ Có hai lần chạy, cùng khởi tạo từ 6-1 R05 9M, cùng seed, chỉ khá
 | R06 | 0.05, 0.05 (đúng kế hoạch) | `runs/4-2/transfer-s1/` | `4-2-weight_0.05` | 0.00 ở 3M, 3.5M, 4M; dừng ở 4.026.368 |
 | **R07** | **0, 0** | `runs/4-2/transfer-nofarm-s1/` | `4-2-weight_0.00` | **1.00** ở 4.501.504, **nộp** |
 
-Bản tài liệu ở PR #29 gọi bản nộp là R06 vì lúc đó B chưa biết có lần chạy trước.
+Bản tài liệu ở PR #29 gọi nhầm bản nộp là R06. B đã biết lần chạy đầu bị kẹt từ sáng 06/12, nhưng khi viết PR #29 chưa có số
+liệu của nó và chưa tách thành hai mã.
 
 Quy tắc theo [contracts/run-and-handoff.md](contracts/run-and-handoff.md) §2: đánh giá 20 lượt khi `flag` 100 lượt ≥ 0.60
 hoặc ≥ 4/5 lượt nhanh chạm cờ; chạy tới 10M; chỉ dừng sớm khi có checkpoint ≥ 0.95 hoặc máy C cần dùng việc khác;
@@ -74,8 +75,17 @@ Với trọng số 0.05, đứng cày được nhiều thưởng hơn chạm c�
 C đo riêng một lượt trên checkpoint 4M: 1367 bước, điểm 77.900, phần quái 126.5, tổng 157.2. Số gốc:
 `runs/4-2/transfer-s1/eval/thuong-4M.json`, `runs/4-2/transfer-nofarm-s1/eval/thuong-4.5M.json` (không commit).
 
-**Quyết định:** R06 đủ điều kiện kẹt từ mốc 2M. C dừng ở 4M rồi chạy R07 với trọng số xu, quái bằng 0; B nhận số liệu R06 ngày
-12/12, sau khi R07 đã xong. Mỗi cấu hình chỉ có 1 seed.
+**Quyết định khi kẹt (FR-008):** R06 đủ điều kiện kẹt từ mốc 2M.
+
+| Khi nào | Ai | Việc |
+|---|---|---|
+| 05/12, 19:28 | C | dừng R06 ở 4.026.368 bước vì Mario kẹt ở x 1234 |
+| 06/12, muộn nhất 09:16 | C báo B | Mario kẹt ở x 1234, nhảy tại chỗ để cày điểm |
+| 06/12, trước 10:41 | B đưa các hướng xử lý, **C chọn** | đặt trọng số thưởng xu, quái về 0 để bỏ nguồn thưởng cày điểm, học lại từ checkpoint 6-1 |
+| 06/12, 10:41 | C | chạy R07 (mã mới vì đổi cấu hình) |
+
+C là người phát hiện việc cày điểm, chọn cách giải và chạy R07. B xác nhận việc này ngày 13/12; trước đó hồ sơ chưa ghi ai quyết.
+Số liệu gốc của R06 tới B ngày 12/12. Mỗi cấu hình chỉ có 1 seed.
 
 ## 2b. R07 (trọng số 0): theo dõi mốc
 
@@ -130,4 +140,13 @@ phần thưởng (mục 3.4) miễn ghi trong báo cáo.
 | Số bước | 4.554.752 (1112 lần cập nhật); checkpoint nộp 4.501.504 | 4.026.368 (983 lần cập nhật) |
 | Thời gian | 2 giờ 19 phút (tổng bước / sps cuối); 10:41:19 → 13:01:11 ngày 06/12 (C báo) | 1 giờ 44 phút; 17:44:19 → 19:28:30 ngày 05/12 (C báo) |
 | Tốc độ | 544.8 bước/giây (cuối); 542–641 sau 500k bước đầu | 646.2 (cuối); 596–661 sau 500k bước đầu |
+| Mốc học (100 lượt) | chạm cờ ≥ 0.5 ở 2.453.504, ≥ 0.9 ở 2.895.872 | chưa từng chạm cờ |
 | Ngắt | không (C báo; `progress.csv` liền mạch, `resume: null`) | không (như R07) |
+
+Lệnh khởi chạy R07, dựng lại từ `config.yaml` (không phải bản chép console của C):
+
+```text
+python -m mario_ppo.train level=4-2 run_dir=runs/4-2/transfer-nofarm-s1 seed=1 torch_threads=4 algo.total_steps=10000000 env.weights=[1.0,1.0,2.0,0.0,0.0] init_from=runs/6-1/transfer-s1/checkpoints/step_009003008.pt
+```
+
+R06: như trên, `run_dir=runs/4-2/transfer-s1`, bỏ `env.weights`.

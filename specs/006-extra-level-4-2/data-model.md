@@ -21,6 +21,11 @@ Không có dữ liệu mới trong mã. Đây là các bản ghi vận hành và
 Trạng thái: `chưa chạy` → `đang chạy` → (`bị ngắt` → `đang chạy` bằng `resume`)* → `xong 10M` | `dừng sớm ≥ 0.95` |
 `dừng vì máy C bận` | `dừng theo quyết định người dùng`.
 
+**R07 (lần chạy nộp)**: cùng các trường như trên, chỉ khác mã R07, `run_dir` `runs/4-2/transfer-nofarm-s1` và cấu hình có
+`env.weights: [1, 1, 2, 0, 0]` (R06: `[1, 1, 2, 0.05, 0.05]`). Khởi tạo từ cùng checkpoint 6-1, không nối tiếp R06. Lệnh, giờ và số
+bước ở [eval-results mục 3](eval-results.md). Đường dẫn `runs/4-2/transfer-s1/` ở mục 3 bên dưới với R07 là
+`runs/4-2/transfer-nofarm-s1/`.
+
 ## 2. Bản ghi mốc (mỗi checkpoint 500k)
 
 | Trường | Nguồn |
