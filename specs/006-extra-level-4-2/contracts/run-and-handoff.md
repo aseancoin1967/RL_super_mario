@@ -5,6 +5,11 @@ không ai phải đoán.
 
 ## 1. Lệnh (không được đổi tham số)
 
+**Bản nộp là R07, không phải R06.** Các lệnh dưới đây là kế hoạch ban đầu cho R06 (trọng số xu, quái 0.05), lần chạy này đã kẹt
+ở x 1234. Muốn tái tạo checkpoint nộp thì dùng lệnh khởi chạy R07 ở [eval-results mục 3](../eval-results.md): thêm
+`env.weights=[1.0,1.0,2.0,0.0,0.0]` và đổi `run_dir=runs/4-2/transfer-nofarm-s1`. Các lệnh chạy tiếp và đánh giá 20 lượt cũng đổi
+thư mục như vậy; riêng chạy tiếp phải kèm `env.weights` như lệnh khởi chạy.
+
 | Việc | Người | Lệnh |
 |---|---|---|
 | Kiểm test | C | `python -m pytest -q` (PowerShell) → 59 passed |
