@@ -33,7 +33,7 @@ không dừng; kẹt (từ 2M) thì B báo người dùng, không ai tự bật 
 ## Phase 2: Foundational (máy C, chặn mọi user story)
 
 - [X] T003 (C) Trên máy C: `git pull origin main`; `Test-Path runs/6-1/transfer-s1/checkpoints/step_009003008.pt` → `True` (không có thì tải từ Drive, thư mục 6-1 nộp, về đúng đường dẫn này). 12/12: xong theo kết quả (R06, R07 đều có `init_from` checkpoint này trong `config.yaml` và entropy lần cập nhật đầu là 1.06, không phải khoảng 1.94 như học từ đầu)
-- [ ] T004 (C) Trên máy C, trong PowerShell: `python -m pytest -q` → 59 passed; báo B con số thật. Không phải 59 passed thì dừng, không khởi chạy, báo B. 12/12: chưa có bằng chứng C chạy test trước khi huấn luyện; hỏi C. Cùng mã nguồn đó qua hết test trên máy A và B
+- [X] T004 (C) Trên máy C, trong PowerShell: `python -m pytest -q` → 59 passed; báo B con số thật. Không phải 59 passed thì dừng, không khởi chạy, báo B. 13/12: C báo đã chạy `pytest` trên máy C, 59 passed (theo lời C, không có bản chép console)
 - [X] T005 (C) Trên máy C: `python -c "import torch; print(torch.cuda.is_available())"`; báo B kết quả (True = CUDA, False = CPU) để ghi vào dòng R06. 12/12: C báo dùng GPU (CUDA, torch 2.11.0+cu128)
 
 **Checkpoint**: 59 passed trên máy C, có checkpoint nguồn → bắt đầu US1.
