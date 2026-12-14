@@ -117,7 +117,7 @@ Không có task nền: kho mã khởi đầu đã có `env.py`, `train.py`, `eva
 - [X] T029 [P] (B) Chạy `git diff 8840995 -- mario_ppo/evaluate.py mario_ppo/env.py tests/`, xác nhận rỗng (SC-004, constitution I)
 - [X] T030 [P] (cả nhóm) Mỗi máy chạy `python -m mario_ppo.train algo.total_steps=200000 run_dir=runs/thu/smoke-<tên-máy>`; ghi máy, CPU, số lõi, GPU, bước/giây (cột `sps` cuối của progress.csv) vào bảng ở docs/PLAN.md mục 5 (SC-003, constitution V). 25/11: máy B xong, 148 bước/giây. 26/11: đủ 3 máy (A 171, C 322 bước/giây)
 - [X] T031 [P] (cả nhóm) Chạy `python -m mario_ppo.evaluate --ckpt runs/thu/smoke-<tên-máy>/checkpoints/<step>.pt --level 1-1 --episodes 2 --seed 2026 --out smoke.json`, xác nhận in được `flag_rate` (theo specs/001-implement-ppo-todos/quickstart.md bước 5). 25/11: máy B chạy CLI thành công; coi là đạt cho cả nhóm vì cùng mã và `run_episodes` của evaluate đã chạy ở checkpoint cuối của cả 3 lần chạy thử
-- [ ] T032 [P] (cả nhóm) Mỗi người thêm vào cuối specs/001-implement-ppo-todos/research.md một mục "Lỗi đã gặp (A/B/C)": lỗi gặp khi cài phần mình và cách sửa (đề yêu cầu trong mục Cài đặt của báo cáo). 25/11: B đã viết. 13/12: C đã viết (B chép vào giúp); còn A
+- [X] T032 [P] (cả nhóm) Mỗi người thêm vào cuối specs/001-implement-ppo-todos/research.md một mục "Lỗi đã gặp (A/B/C)": lỗi gặp khi cài phần mình và cách sửa (đề yêu cầu trong mục Cài đặt của báo cáo). 25/11: B đã viết. 13/12: C đã viết (B chép vào giúp); A đã viết xong (đủ A, B, C)
 
 ---
 
