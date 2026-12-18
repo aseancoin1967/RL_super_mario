@@ -20,7 +20,7 @@ Mục tiêu: trả lời được câu "vì sao nhóm chọn cái này mà khôn
 6. **Không sửa** `mario_ppo/evaluate.py`, nhánh `eval_mode` của `env.py`, `configs/default.yaml` và các test có sẵn. Mọi biến thể ở đây chỉ đổi cấu hình hoặc dùng tùy chọn mới của `model.py`; `evaluate.py` đọc cấu hình từ checkpoint nên chấm đúng.
 7. **Máy:** nút cổ chai là CPU chạy giả lập NES, không phải GPU (đã đo: một bước môi trường 10,4 ms; GPU chỉ làm phần cập nhật nhanh hơn). Thuê máy **nhiều nhân CPU**, GPU loại thường là đủ. Mỗi lần chạy dùng 16 tiến trình môi trường, khoảng 2 GB RAM, nên máy 32 nhân chạy song song được khoảng 2 lần chạy, máy 64 nhân khoảng 3 (mỗi lần 16 tiến trình môi trường + 4 luồng torch; muốn chạy 4 lần thì hạ `torch_threads=2`). Trên vast.ai, số "CPU" ghi trong danh sách thường là luồng, không phải nhân thật. So sánh theo **số bước**, không theo thời gian, nên chạy khác máy vẫn so được (ghi rõ máy).
 
-## Phần của A: đầu vào và hành động (11 lần chạy)
+## Phần của A: đầu vào và hành động (16 lần chạy)
 
 | Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (A ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
@@ -35,8 +35,13 @@ Mục tiêu: trả lời được câu "vì sao nhóm chọn cái này mà khôn
 | A9 | `env.actions=simple_down` | 8 nút (gốc 7 + nút xuống) có ích ở 1-1 không? | | | | |
 | A10 | `model.crop_hud=12` | thanh điểm, thời gian ở trên cùng có làm nhiễu không? (cài trong `model.py`, không phải wrapper; tham số giảm 1,69M → 1,23M) | | | | |
 | A11 | `model.frame_diff=true` | giữ khung mới nhất, thay 3 khung cũ bằng hiệu giữa các khung liên tiếp: đưa thẳng chuyển động có học nhanh hơn không? (cài trong `model.py`) | | | | |
+| A12 | `env.frame_skip=2` | lặp 2 khung (gốc 4): điều khiển mịn hơn hay chân trời dài gấp đôi làm học chậm hơn? | | | | |
+| A13 | `env.frame_skip=8` | lặp 8 khung (gốc 4): giảm độ dài chân trời có học nhanh hơn không hay nhảy bị thô và hụt hố? | | | | |
+| A14 | `env.noop_max=0` | bỏ NOOP ngẫu nhiên lúc học: tác tử có học vẹt một kịch bản rồi sụp khi chấm `evaluate.py` (0..30 NOOP) không? | | | | |
+| A15 | `"env.weights=[1.0,1.0,0.0,0.05,0.05]"` | bỏ phạt chết trong `ScalarizeReward`: tác tử có liều lĩnh hay kẹt ở hố hơn không? | | | | |
+| A16 | `"env.weights=[1.0,1.0,2.0,0.5,0.5]"` | tăng thưởng xu và hạ địch gấp 10 lần: có làm Mario xao nhãng việc chạy về cờ (reward hacking) không? | | | | |
 
-## Phần của B: kiến trúc mạng (9 lần chạy)
+## Phần của B: kiến trúc mạng (14 lần chạy)
 
 | Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (B ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
@@ -49,8 +54,13 @@ Mục tiêu: trả lời được câu "vì sao nhóm chọn cái này mà khôn
 | B7 | `model.layer_norm=true` | chuẩn hóa lớp ẩn có giúp ổn định không? | | | | |
 | B8 | `model.activation=gelu` | vì sao ReLU? | | | | |
 | B9 | `model.policy_gain=1.0` | vì sao đầu chính sách khởi tạo 0,01? | | | | |
+| B10 | `model.coord_conv=true` | ghép 2 kênh lưới tọa độ tĩnh `[-1, 1]` có giúp CNN căn khoảng cách nhảy qua hố chuẩn hơn không? | | | | |
+| B11 | `model.arch=impala model.impala_scale=2` | IMPALA-Large (kênh 32-64-64 chuẩn Procgen) có vượt bản hẹp 16-32-32 ở B5 không? | | | | |
+| B12 | `model.arch=impala model.res_gain=0.2` | hạ gain khởi tạo lớp conv thứ hai trong khối dư để giữ phương sai ổn định qua 6 khối cộng dư? | | | | |
+| B13 | `model.spatial_attn=true` | thêm tầng Self-Attention không gian sau tích chập (lai CNN–Transformer) có giúp nhìn quan hệ vật cản không? | | | | |
+| B14 | `model.activation=silu` | hàm kích hoạt trơn SiLU (hay dùng trong RL hiện đại) so với ReLU/GELU thế nào? | | | | |
 
-## Phần của C: thuật toán PPO (10 lần chạy)
+## Phần của C: thuật toán PPO (12 lần chạy)
 
 | Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (C ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
@@ -64,6 +74,19 @@ Mục tiêu: trả lời được câu "vì sao nhóm chọn cái này mà khôn
 | C8 | `algo.gae_lambda=1.0` | vì sao λ = 0,95? | | | | |
 | C9 | `algo.norm_adv=false` | chuẩn hóa lợi thế có cần không? | | | | |
 | C10 | `algo.anneal_lr=false` | vì sao giảm dần tốc độ học? | | | | |
+| C11 | `algo.clip_vloss=true` | bật cắt mất mát critic (đã cài trong `ppo.py` nhưng mặc định tắt): có giúp ổn định hơn không? | | | | |
+| C12 | `env.normalize_reward=false` | bỏ chuẩn hóa phần thưởng động lúc học ảnh hưởng thế nào tới thang đo và `value_loss` của critic? | | | | |
+
+## Vòng 2: tổ hợp kiến trúc hiện đại và đối chứng màn khó (tùy chọn khi dư máy)
+
+Tách riêng khỏi luật "đổi 1 yếu tố" ở Vòng 1, dùng để kiểm chứng hiệu ứng cộng hưởng giữa **kiến trúc sâu hiện đại + đầu vào nét hơn** (tránh bẫy của `A3` khi tăng `obs_size=128` trên Nature-CNN khiến lớp Linear phình lên 4,8M tham số, hoặc `B5` dùng IMPALA chưa bật `LayerNorm`), và kiểm chứng trên màn khó khi `1-1` bị hiệu ứng kịch trần (*ceiling effect*).
+
+| Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết | Mốc 0,5 | Mốc 0,9 | 20 lượt |
+|---|---|---|---|---|---|---|
+| M1 | `model.arch=impala model.layer_norm=true model.res_gain=0.2` | ổn định hóa IMPALA bằng `LayerNorm` + `res_gain` nhỏ có mượt và nhanh hơn `B5` đơn lẻ không? | | | | |
+| M2 | `env.size=96 model.obs_size=96 model.arch=impala model.impala_scale=2 model.layer_norm=true model.res_gain=0.2 model.crop_hud=12` | tổ hợp hiện đại: ảnh `96×96` bỏ HUD + IMPALA-Large (32-64-64) + LayerNorm | | | | |
+| M3 | `env.size=128 model.obs_size=128 model.arch=impala model.layer_norm=true model.res_gain=0.2 model.coord_conv=true model.crop_hud=16 model.hidden=256` | ảnh `128×128` chia nguyên `÷2` chiều ngang NES + CoordConv, giữ mạng gọn (~1,8M thay vì 4,8M của A3) | | | | |
+| M4 | `level=6-1` (học từ đầu, `3M` bước, `algo.gamma=0.9`): đối chứng `Nature-84` gốc với cấu hình tốt nhất trong `M1–M3` | trên màn khó chưa bão hòa ở `1-1`, kiến trúc hiện đại + đầu vào nét hơn có bứt phá rõ không? | | | | |
 
 ## Sau vòng 1
 
