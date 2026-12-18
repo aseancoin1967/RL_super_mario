@@ -51,9 +51,14 @@ VARIANTS = [
     dict(hidden=128), dict(hidden=1024),
     dict(shared=False),
     dict(arch="impala"), dict(arch="mlp"),
-    dict(layer_norm=True), dict(activation="gelu"), dict(activation="tanh"),
+    dict(layer_norm=True), dict(activation="gelu"), dict(activation="tanh"), dict(activation="silu"),
     dict(policy_gain=1.0),
     dict(crop_hud=12), dict(frame_diff=True),
+    dict(coord_conv=True),
+    dict(arch="impala", impala_scale=2),
+    dict(arch="impala", res_gain=0.2),
+    dict(spatial_attn=True),
+    dict(arch="impala", spatial_attn=True, layer_norm=True, coord_conv=True),
 ]
 
 
@@ -112,8 +117,17 @@ def test_wrong_image_size_is_a_clear_error():
         ActorCritic(7)(_obs(size=64))
 
 
+def test_coord_conv_is_non_persistent_and_works_with_crop():
+    model = ActorCritic(7, obs_size=96, crop_hud=12, coord_conv=True)
+    assert "_coord_grid" not in model.state_dict()
+    logits, value = model(_obs(size=96))
+    assert logits.shape == (4, 7) and value.shape == (4,)
+
+
 @pytest.mark.parametrize("kw", [dict(arch="resnet"), dict(activation="sigmoid"), dict(hidden=0),
-                                dict(crop_hud=84), dict(frame_diff=True, in_channels=1)])
+                                dict(crop_hud=84), dict(frame_diff=True, in_channels=1),
+                                dict(impala_scale=0), dict(res_gain=0), dict(res_gain=-0.5),
+                                dict(arch="mlp", spatial_attn=True)])
 def test_invalid_options_are_rejected(kw):
     with pytest.raises(ValueError):
         ActorCritic(n_actions=7, **kw)
