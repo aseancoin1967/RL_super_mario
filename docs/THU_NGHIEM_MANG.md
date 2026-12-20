@@ -35,8 +35,8 @@ Mục tiêu: trả lời được câu "vì sao nhóm chọn cái này mà khôn
 | A9 | `env.actions=simple_down` | 8 nút (gốc 7 + nút xuống) có ích ở 1-1 không? | | | | |
 | A10 | `model.crop_hud=12` | thanh điểm, thời gian ở trên cùng có làm nhiễu không? (cài trong `model.py`, không phải wrapper; tham số giảm 1,69M → 1,23M) | | | | |
 | A11 | `model.frame_diff=true` | giữ khung mới nhất, thay 3 khung cũ bằng hiệu giữa các khung liên tiếp: đưa thẳng chuyển động có học nhanh hơn không? (cài trong `model.py`) | | | | |
-| A12 | `env.frame_skip=2` | lặp 2 khung (gốc 4): điều khiển mịn hơn hay chân trời dài gấp đôi làm học chậm hơn? | | | | |
-| A13 | `env.frame_skip=8` | lặp 8 khung (gốc 4): giảm độ dài chân trời có học nhanh hơn không hay nhảy bị thô và hụt hố? | | | | |
+| A12 | `env.frame_skip=2` | lặp 2 khung (gốc 4): điều khiển mịn hơn hay chân trời dài gấp đôi làm học chậm hơn? *(Lưu ý khi so: 3M bước = 6M khung NES, bằng 1/2 gốc 12M khung; giữ γ=0,9 cũng làm tầm nhìn co còn 20 khung NES thay vì 40 khung — nên so thêm theo số khung hình `bước × frame_skip`)* | | | | |
+| A13 | `env.frame_skip=8` | lặp 8 khung (gốc 4): giảm độ dài chân trời có học nhanh hơn không hay nhảy bị thô và hụt hố? *(Lưu ý khi so: 3M bước = 24M khung NES, gấp đôi gốc 12M khung; giữ γ=0,9 cũng làm tầm nhìn giãn ra 80 khung NES thay vì 40 khung — nên so thêm theo số khung hình `bước × frame_skip`)* | | | | |
 | A14 | `env.noop_max=0` | bỏ NOOP ngẫu nhiên lúc học: tác tử có học vẹt một kịch bản rồi sụp khi chấm `evaluate.py` (0..30 NOOP) không? | | | | |
 | A15 | `"env.weights=[1.0,1.0,0.0,0.05,0.05]"` | bỏ phạt chết trong `ScalarizeReward`: tác tử có liều lĩnh hay kẹt ở hố hơn không? | | | | |
 | A16 | `"env.weights=[1.0,1.0,2.0,0.5,0.5]"` | tăng thưởng xu và hạ địch gấp 10 lần: có làm Mario xao nhãng việc chạy về cờ (reward hacking) không? | | | | |
@@ -84,8 +84,8 @@ Tách riêng khỏi luật "đổi 1 yếu tố" ở Vòng 1, dùng để kiểm
 | Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
 | M1 | `model.arch=impala model.layer_norm=true model.res_gain=0.2` | ổn định hóa IMPALA bằng `LayerNorm` + `res_gain` nhỏ có mượt và nhanh hơn `B5` đơn lẻ không? | | | | |
-| M2 | `env.size=96 model.obs_size=96 model.arch=impala model.impala_scale=2 model.layer_norm=true model.res_gain=0.2 model.crop_hud=12` | tổ hợp hiện đại: ảnh `96×96` bỏ HUD + IMPALA-Large (32-64-64) + LayerNorm | | | | |
-| M3 | `env.size=128 model.obs_size=128 model.arch=impala model.layer_norm=true model.res_gain=0.2 model.coord_conv=true model.crop_hud=16 model.hidden=256` | ảnh `128×128` chia nguyên `÷2` chiều ngang NES + CoordConv, giữ mạng gọn (~1,8M thay vì 4,8M của A3) | | | | |
+| M2 | `env.size=96 model.obs_size=96 model.arch=impala model.impala_scale=2 model.layer_norm=true model.res_gain=0.2 model.crop_hud=14` | tổ hợp hiện đại: ảnh `96×96` bỏ hết thanh điểm (hàng 0–13) + IMPALA-Large (32-64-64, 4,72M tham số) + LayerNorm | | | | |
+| M3 | `env.size=128 model.obs_size=128 model.arch=impala model.layer_norm=true model.res_gain=0.2 model.coord_conv=true model.crop_hud=18 model.hidden=256` | ảnh `128×128` chia nguyên `÷2` chiều ngang NES, cắt hết thanh điểm (hàng 0–17) + CoordConv, giữ mạng gọn (1,94M thay vì 4,80M của A3) | | | | |
 | M4 | `level=6-1` (học từ đầu, `3M` bước, `algo.gamma=0.9`): đối chứng `Nature-84` gốc với cấu hình tốt nhất trong `M1–M3` | trên màn khó chưa bão hòa ở `1-1`, kiến trúc hiện đại + đầu vào nét hơn có bứt phá rõ không? | | | | |
 
 ## Sau vòng 1
