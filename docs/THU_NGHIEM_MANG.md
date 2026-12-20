@@ -64,18 +64,18 @@ Mục tiêu: trả lời được câu "vì sao nhóm chọn cái này mà khôn
 
 | Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (C ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
-| C1 | `algo.clip_coef=0.1` | vì sao cắt 0,2? | | | | |
-| C2 | `algo.clip_coef=0.3` | (như trên) | | | | |
-| C3 | `algo.ent_coef=0.0` | bỏ thưởng khám phá thì sao? | | | | |
-| C4 | `algo.ent_coef=0.05` | khám phá nhiều hơn thì sao? | | | | |
-| C5 | `algo.vf_coef=0.5` | vì sao hệ số critic 0,25? | | | | |
-| C6 | `algo.update_epochs=8` | 8 epoch (gốc 4): học lại dữ liệu nhiều lần hơn có lợi không? | | | | |
-| C7 | `algo.num_minibatches=4` | lô 1024 mẫu (gốc 512): lô to hơn thì sao? (số lần cập nhật mỗi vòng cũng giảm từ 32 xuống 16) | | | | |
-| C8 | `algo.gae_lambda=1.0` | vì sao λ = 0,95? | | | | |
-| C9 | `algo.norm_adv=false` | chuẩn hóa lợi thế có cần không? | | | | |
-| C10 | `algo.anneal_lr=false` | vì sao giảm dần tốc độ học? | | | | |
-| C11 | `algo.clip_vloss=true` | bật cắt mất mát critic (đã cài trong `ppo.py` nhưng mặc định tắt): có giúp ổn định hơn không? | | | | |
-| C12 | `env.normalize_reward=false` | bỏ chuẩn hóa phần thưởng động lúc học ảnh hưởng thế nào tới thang đo và `value_loss` của critic? | | | | |
+| C1 | `algo.clip_coef=0.1` | vì sao cắt 0,2? | Thu hẹp ngưỡng cắt xuống 0,1 sẽ làm mốc 0,5 đến muộn hơn vì PPO ngừng khuyến khích tăng xác suất của hành động có lợi sớm hơn. | | | |
+| C2 | `algo.clip_coef=0.3` | (như trên) | Nới ngưỡng cắt lên 0,3 sẽ giúp đạt mốc 0,5 sớm hơn vì PPO có thể tăng xác suất của các pha nhảy thành công nhiều hơn trong mỗi vòng học. | | | |
+| C3 | `algo.ent_coef=0.0` | bỏ thưởng khám phá thì sao? | Bỏ thưởng entropy sẽ làm mốc 0,9 đến muộn hơn vì tác tử dễ lặp lại cách chạy đã có thưởng và ít thử thời điểm nhảy mới khi gặp hố. | | | |
+| C4 | `algo.ent_coef=0.05` | khám phá nhiều hơn thì sao? | Tăng thưởng entropy lên 0,05 sẽ làm mốc 0,9 đến muộn hơn vì tác tử vẫn hay thử hành động khác ngay cả khi đã học được cách nhảy đúng. | | | |
+| C5 | `algo.vf_coef=0.5` | vì sao hệ số critic 0,25? | Tăng hệ số critic lên 0,5 sẽ làm mốc 0,5 đến muộn hơn vì các lớp dùng chung chịu ảnh hưởng mạnh hơn từ sai số dự đoán giá trị, nhất là đầu quá trình học. | | | |
+| C6 | `algo.update_epochs=8` | 8 epoch (gốc 4): học lại dữ liệu nhiều lần hơn có lợi không? | Tăng từ 4 lên 8 epoch sẽ giúp đạt mốc 0,5 sau ít bước môi trường hơn vì tác tử học lại mỗi pha vượt chướng ngại thành công nhiều lần hơn. | | | |
+| C7 | `algo.num_minibatches=4` | lô 1024 mẫu (gốc 512): lô to hơn thì sao? (số lần cập nhật mỗi vòng cũng giảm từ 32 xuống 16) | Tăng kích thước lô lên 1.024 mẫu sẽ làm mốc 0,5 đến muộn hơn vì mỗi vòng học chỉ còn 16 lần cập nhật trọng số thay vì 32. | | | |
+| C8 | `algo.gae_lambda=1.0` | vì sao λ = 0,95? | Tăng λ lên 1 sẽ làm mốc 0,9 đến muộn hơn vì lợi thế ước lượng phụ thuộc nhiều hơn vào phần thưởng ở các bước xa và dễ dao động giữa các lượt chơi. | | | |
+| C9 | `algo.norm_adv=false` | chuẩn hóa lợi thế có cần không? | Bỏ chuẩn hóa lợi thế sẽ làm mốc 0,9 đến muộn hơn vì độ lớn của lợi thế thay đổi giữa các lô, khiến mức ảnh hưởng của phần thưởng entropy lên cập nhật chính sách cũng thay đổi. | | | |
+| C10 | `algo.anneal_lr=false` | vì sao giảm dần tốc độ học? | Giữ nguyên tốc độ học sẽ giúp đạt mốc 0,5 sớm hơn nhưng dễ làm giảm số lượt thắng khi chấm cuối vì các bước cập nhật lớn vẫn có thể phá vỡ cách nhảy đã học. | | | |
+| C11 | `algo.clip_vloss=true` | bật cắt mất mát critic (đã cài trong `ppo.py` nhưng mặc định tắt): có giúp ổn định hơn không? | Bật cắt giá trị sẽ làm mốc 0,5 đến muộn hơn vì khi dự đoán ban đầu lệch xa mục tiêu, hàm mất mát ít khuyến khích critic sửa sai quá 0,2 trong một vòng học. | | | |
+| C12 | `env.normalize_reward=false` | bỏ chuẩn hóa phần thưởng động lúc học ảnh hưởng thế nào tới thang đo và `value_loss` của critic? | Bỏ chuẩn hóa thưởng sẽ làm mốc 0,5 đến muộn hơn vì dự kiến giá trị mục tiêu có biên độ lớn hơn, khiến `value_loss` tăng và critic chi phối cập nhật các lớp dùng chung. | | | |
 
 ## Vòng 2: tổ hợp kiến trúc hiện đại và đối chứng màn khó (tùy chọn khi dư máy)
 
