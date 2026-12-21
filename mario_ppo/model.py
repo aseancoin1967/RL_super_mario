@@ -11,7 +11,7 @@ Các tùy chọn (khóa `model:` trong cấu hình) dùng cho loạt thí nghi�
   hidden      số nơ-ron lớp ẩn cuối thân (mặc định 512)
   shared      True: actor và critic chung thân; False: hai thân riêng
   layer_norm  thêm LayerNorm sau lớp ẩn
-  activation  "relu" | "gelu" | "tanh" | "elu" | "silu"
+  activation  "relu" | "gelu" | "tanh" | "elu" | "silu" | "leaky_relu" (độ dốc vùng âm 0,01, gain √2 như ReLU)
   policy_gain gain khởi tạo đầu chính sách (mặc định 0,01)
   obs_size    cạnh ảnh đầu vào, phải bằng env.size (mặc định 84)
   crop_hud    bỏ bấy nhiêu hàng ảnh trên cùng (thanh điểm, thời gian) BÊN TRONG mạng (mặc định 0)
@@ -27,8 +27,10 @@ import torch
 from torch import nn
 
 ARCHS = ("nature", "impala", "mlp")
-ACTIVATIONS = {"relu": nn.ReLU, "gelu": nn.GELU, "tanh": nn.Tanh, "elu": nn.ELU, "silu": nn.SiLU}
-_GAINS = {"relu": np.sqrt(2), "gelu": np.sqrt(2), "elu": np.sqrt(2), "silu": np.sqrt(2), "tanh": 5.0 / 3.0}
+ACTIVATIONS = {"relu": nn.ReLU, "gelu": nn.GELU, "tanh": nn.Tanh, "elu": nn.ELU, "silu": nn.SiLU,
+               "leaky_relu": nn.LeakyReLU}
+_GAINS = {"relu": np.sqrt(2), "gelu": np.sqrt(2), "elu": np.sqrt(2), "silu": np.sqrt(2), "tanh": 5.0 / 3.0,
+          "leaky_relu": np.sqrt(2)}
 
 
 def _init(layer, gain=np.sqrt(2)):
