@@ -88,6 +88,25 @@ Tách riêng khỏi luật "đổi 1 yếu tố" ở Vòng 1, dùng để kiểm
 | M3 | `env.size=128 model.obs_size=128 model.arch=impala model.layer_norm=true model.res_gain=0.2 model.coord_conv=true model.crop_hud=18 model.hidden=256` | ảnh `128×128` chia nguyên `÷2` chiều ngang NES, cắt hết thanh điểm (hàng 0–17) + CoordConv, giữ mạng gọn (1,94M thay vì 4,80M của A3) | | | | |
 | M4 | `level=6-1` (học từ đầu, `3M` bước, `algo.gamma=0.9`): đối chứng `Nature-84` gốc với cấu hình tốt nhất trong `M1–M3` | trên màn khó chưa bão hòa ở `1-1`, kiến trúc hiện đại + đầu vào nét hơn có bứt phá rõ không? | | | | |
 
+### M5 — Chuyển giao từ 6-1 sang 4-2
+
+**Câu hỏi.** Khi hai tác tử đã học cùng số bước trên 6-1, tổ hợp M2 có cần ít bước học thêm trên 4-2 hơn Nature-84 để vượt màn với cùng độ tin cậy không? Ở M4, hai bản đều đạt 20/20 trên 6-1. Khi đem thẳng hai checkpoint đó sang 4-2, cả hai đều đạt 0/20 (seed đánh giá 2026). Đây là số liệu trước khi học 4-2.
+
+| Mã | Khởi tạo từ M4, seed 1 | Giả thuyết trước khi học 4-2 | Mốc 0,5 | Mốc 0,9 | Lần đầu ≥16/20 | 20 lượt ở 4,5M |
+|---|---|---|---|---|---|---|
+| M5-Nature | M4-Nature, Nature-CNN 84×84 | Mạng nhỏ có thể tốn ít thời gian thực hơn để đạt mốc 0,9 nhờ tốc độ cập nhật cao. | | | | |
+| M5-M2 | M4-M2, giữ nguyên cấu hình M2 ở bảng trên | Ảnh 96×96 đã cắt HUD và IMPALA-Large có thể giúp tác tử nhận ra chướng ngại sớm hơn, đạt mốc 0,9 sau ít bước hơn và vẫn đạt ít nhất 16/20 ở 4,5M. | | | | |
+
+**Giao thức riêng của M5**
+
+1. Dùng `init_from=runs/round2/s1/<M4-Nature hoặc M4-M2>/checkpoints/step_003002368.pt` tương ứng. Hai nguồn đều học từ đầu trên 6-1. Giữ đúng đầu vào và kiến trúc của từng nguồn, khởi tạo lại optimizer và bộ đếm bước. Chỉ dùng `resume` khi tiếp tục chính lần chạy 4-2 bị gián đoạn.
+2. Cả hai dùng `level=4-2 seed=1 algo.gamma=0.9 torch_threads=4`, 16 môi trường, 256 bước mỗi lượt cập nhật và `env.weights=[1.0,1.0,2.0,0.0,0.0]` như R07. Không thêm FlagBonus hay NoProgressTruncation. R06 từng kẹt ở x = 1.234 khi còn thưởng xu và hạ địch. R07 chỉ là [mốc tham khảo](../specs/006-extra-level-4-2/eval-results.md) vì có lịch sử học 1-1 và 6-1 khác M4.
+3. Khai báo **`algo.total_steps=10000000`** ngay từ đầu để giữ lịch giảm tốc độ học của R07. Dừng cả hai sau checkpoint 4,5M đầu tiên (bước 4.501.504). Không dừng khi một bản vượt trước. Nếu muốn kéo dài, tách riêng giai đoạn sau mốc này.
+4. Lưu checkpoint mỗi 500.000 bước. Chấm riêng từng checkpoint bằng `python -m mario_ppo.evaluate --ckpt <checkpoint> --level 4-2 --episodes 20 --seed 2026 --out <tệp JSON riêng>`. Mỗi bản có 9 lần chấm. Phân biệt với 5 lượt chấm nhanh trong `evals.csv`.
+5. So sánh số bước 4-2 tới lần đầu `flag_rate` khi học đạt 0,5 và 0,9, lần đầu chấm đạt ≥16/20 và số lượt thắng tại cùng checkpoint 4,5M. Ghi thêm phút đến mốc, SPS, tham số và vị trí x khi thua. Chưa đạt thì ghi “> 4,5M”. Chỉ coi giả thuyết M2 được ủng hộ trong lần thử này nếu đạt 0,9 sớm hơn và đạt ≥16/20 ở 4,5M. Báo riêng nếu tỉ lệ thắng cuối thấp hơn Nature.
+
+So sánh hai tổ hợp đã học chuyển giao. Không quy kết kết quả cho riêng kiến trúc, độ phân giải hay khâu cắt HUD. Không áp ngưỡng 0,95M và 1,71M của 1-1 lên 4-2. Một seed chỉ cho kết quả thăm dò.
+
 ## Sau vòng 1
 
 - Biến thể nào **khác rõ** (theo luật 5), hoặc cần cho câu trả lời trong slide: người phụ trách chạy thêm seed 2 (và seed 3 nếu kịp) để kết luận chắc.
