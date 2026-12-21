@@ -45,20 +45,123 @@ Mục tiêu: trả lời được câu "vì sao nhóm chọn cái này mà khôn
 
 | Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (B ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
-| B1 | `model.hidden=128` | vì sao lớp ẩn 512 mà không 128? | | | | |
-| B2 | `model.hidden=256` | (như trên) | | | | |
-| B3 | `model.hidden=1024` | to hơn có tốt hơn không? | | | | |
-| B4 | `model.shared=false` | vì sao 1 mạng chung mà không 2 mạng? | | | | |
-| B5 | `model.arch=impala` | mạng sâu hơn (khối dư) có đáng không? (trên CPU máy B chậm khoảng 4 lần; chạy máy có GPU) | | | | |
-| B6 | `model.arch=mlp` | có thật cần tích chập không? (1 lớp ẩn, 14,46 triệu tham số, gấp 8,6 lần bản gốc) | | | | |
-| B7 | `model.layer_norm=true` | chuẩn hóa lớp ẩn có giúp ổn định không? | | | | |
-| B8 | `model.activation=gelu` | vì sao ReLU? | | | | |
-| B9 | `model.policy_gain=1.0` | vì sao đầu chính sách khởi tạo 0,01? | | | | |
-| B10 | `model.coord_conv=true` | ghép 2 kênh lưới tọa độ tĩnh `[-1, 1]` có giúp CNN căn khoảng cách nhảy qua hố chuẩn hơn không? | | | | |
-| B11 | `model.arch=impala model.impala_scale=2` | IMPALA-Large (kênh 32-64-64 chuẩn Procgen) có vượt bản hẹp 16-32-32 ở B5 không? | | | | |
-| B12 | `model.arch=impala model.res_gain=0.2` | hạ gain khởi tạo lớp conv thứ hai trong khối dư để giữ phương sai ổn định qua 6 khối cộng dư? | | | | |
-| B13 | `model.spatial_attn=true` | thêm tầng Self-Attention không gian sau tích chập (lai CNN–Transformer) có giúp nhìn quan hệ vật cản không? | | | | |
-| B14 | `model.activation=silu` | hàm kích hoạt trơn SiLU (hay dùng trong RL hiện đại) so với ReLU/GELU thế nào? | | | | |
+| B1 | `model.hidden=128` | vì sao lớp ẩn 512 mà không 128? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ** bản gốc (vẫn trong 0,95M–1,71M): màn 1-1 ngắn, ít loại vật cản, 128 nút vẫn đủ giữ thông tin cần để chọn 7 nút; nếu có khác thì là chậm hơn, không nhanh hơn. | 0,676M | 1,458M | 20/20 (chưa phân biệt được, 1 seed) |
+| B2 | `model.hidden=256` | (như trên) | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ** bản gốc: như B1, 256 nút đủ cho 1-1 ngắn. | 0,717M | 1,569M | 20/20 (chưa phân biệt được, 1 seed) |
+| B3 | `model.hidden=1024` | to hơn có tốt hơn không? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ** bản gốc: 512 đã dư cho 1-1; thêm nút không thêm thông tin vì đầu vào FC vẫn chỉ là 3136 đặc trưng từ tích chập. | 0,573M | 0,954M | 20/20 (chưa phân biệt được, 1 seed; sát ngưỡng 0,95M) |
+| B4 | `model.shared=false` | vì sao 1 mạng chung mà không 2 mạng? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **chậm hơn** bản gốc: thân của actor không được critic giúp học đặc trưng (hố, ống, quái), phải tự học từ tín hiệu lợi thế nhiễu hơn. | s1: 0,606M<br>s2: 0,774M | s1: 0,905M<br>s2: 1,094M | s1: 20/20 (**khác rõ: nhanh hơn**; Kaggle T4). s2: 20/20 (**không khác rõ**; Kaggle T4). Qua 2 seed: giả thuyết "chậm hơn" **không được xác nhận** (cả 2 seed đều đạt 0,9 sớm hơn cả 2 seed bản gốc), nhưng "nhanh hơn rõ" chỉ thấy ở seed 1. Mốc 0,5 của s2 muộn hơn cả 2 seed bản gốc |
+| B5 | `model.arch=impala` | mạng sâu hơn (khối dư) có đáng không? (trên CPU máy B chậm khoảng 4 lần; chạy máy có GPU) | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **nhanh hơn hoặc ngang** bản gốc: mắt sâu hơn nhìn kỹ hơn, nhưng 1-1 đơn giản nên lợi thế có thể không vượt nhiễu seed. | s1: 0,414M<br>s2: 0,381M | s1: 0,836M<br>s2: 0,692M | s1: 20/20 (**khác rõ: nhanh hơn**; Kaggle T4). s2: 20/20 (**khác rõ: nhanh hơn**; Kaggle T4, 124 sps). **Mã duy nhất khác rõ ở cả 2 seed**: seed 2 đạt 0,9 sớm hơn E02 0,72M, tức chỉ cần khoảng một nửa số bước. Khớp giả thuyết. Lưu ý: 2 seed mỗi bên thì phép thử hoán vị chỉ đạt p nhỏ nhất 1/6, nên "khác rõ" ở đây là theo luật 5 của nhóm, chưa phải ý nghĩa thống kê |
+| B6 | `model.arch=mlp` | có thật cần tích chập không? (1 lớp ẩn, 14,46 triệu tham số, gấp 8,6 lần bản gốc) | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **chậm hơn rõ** (hoặc không đạt 0,9 trong 3M): không có tích chập thì mạng phải học lại cùng một vật (ống, quái) ở mỗi vị trí trên ảnh. | không đạt (flag_rate khi học cao nhất 0,02) | không đạt | **0/20**, x_pos trung bình 1344 (**khác rõ: thất bại hoàn toàn**, 1 seed; Kaggle CPU). Khớp giả thuyết. Eval 5 lượt trong lúc học ở 2,0/2,5/3,0M đều 0/5 |
+| B7 | `model.layer_norm=true` | chuẩn hóa lớp ẩn có giúp ổn định không? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ**; có thể KL và value_loss ít giật hơn. | 0,561M | 1,004M | 20/20 (không khác rõ, 1 seed; Kaggle CPU). Phần mốc khớp; phần "KL ít giật hơn" **ngược lại**: approx_kl trung bình 0,0103, lệch chuẩn 0,0057, cao nhất 0,052, so với B1–B3 trung bình 0,0036–0,0071, cao nhất ≤ 0,020; value_loss tương đương (trung bình 0,075 so với 0,082–0,098). So tạm với B1–B3 vì log E01/E02 không có trên máy B |
+| B8 | `model.activation=gelu` | vì sao ReLU? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ** bản gốc: mạng nông 3 conv, đổi hàm kích hoạt ít ảnh hưởng. | s1: 0,455M<br>s2: 0,512M | s1: 0,815M<br>s2: 1,196M | s1: 20/20 (**khác rõ: nhanh hơn**; laptop). s2: 18/20 (**không khác rõ**, vừa đúng ngưỡng 18/20; Kaggle CPU). Qua 2 seed: chỉ seed 1 khác rõ, nên chưa đủ để nói giả thuyết "không khác rõ" sai. Cả 2 seed vẫn đạt 0,5 và 0,9 sớm hơn cả 2 seed bản gốc |
+| B9 | `model.policy_gain=1.0` | vì sao đầu chính sách khởi tạo 0,01? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **chậm hơn** bản gốc: gain 1,0 làm chính sách ban đầu lệch hẳn về vài nút, entropy thấp, ít khám phá lúc đầu. | 0,659M | 1,065M | 20/20 (**không khác rõ** về mốc, 1 seed; giả thuyết "chậm hơn" không được xác nhận). Nhưng **kém ổn định**: sau khi đạt 0,9, flag_rate khi học rơi xuống 0,28–0,53 trong đoạn 2,08–2,17M ở cả 3 lần chạy tiếp từ checkpoint 2,0M (lần cuối thấp nhất 0,29 ở 2,159M), sau đó hồi lại 0,98 ở 3M; eval 5 lượt trong lúc học ở 2,5M chỉ 0,8. Chạy trên laptop, bị ngắt 2 lần (hết RAM, đóng console) và resume từ 2,0M |
+| B10 | `model.coord_conv=true` | ghép 2 kênh lưới tọa độ tĩnh `[-1, 1]` có giúp CNN căn khoảng cách nhảy qua hố chuẩn hơn không? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ**: lớp FC 3136→512 đã gắn với từng vị trí trên ảnh nên mạng vốn biết vị trí; 2 kênh tọa độ là thừa. | s1: 0,578M<br>s2: 0,651M | s1: 1,892M<br>s2: 1,159M | s1: 19/20 (**khác rõ: chậm hơn**; Kaggle CPU). Mốc 0,5 bình thường nhưng từ 0,5 lên 0,9 mất 1,31M (bản gốc 0,66–0,73M). 1 lượt chấm dừng ở x = 2761. s2: 19/20 (**không khác rõ**; Kaggle CPU), từ 0,5 lên 0,9 mất 0,51M. Qua 2 seed: kết quả "chậm hơn" của seed 1 **không lặp lại**, khớp giả thuyết "không khác rõ". Ví dụ cho thấy 1 seed có thể đánh lừa |
+| B11 | `model.arch=impala model.impala_scale=2` | IMPALA-Large (kênh 32-64-64 chuẩn Procgen) có vượt bản hẹp 16-32-32 ở B5 không? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ B5**: 1-1 ít loại vật thể, 16-32-32 bộ lọc đã đủ, gấp đôi kênh không giúp thêm. | 0,299M | 0,696M | 20/20 (**khác rõ so với bản gốc: nhanh hơn**, 1 seed; Kaggle T4). So với B5 sớm hơn 0,14M, nhỏ hơn độ lệch giữa 2 seed bản gốc (E01 1,249M, E02 1,409M, lệch 0,16M) nên **chưa phân biệt được với B5**, khớp giả thuyết |
+| B12 | `model.arch=impala model.res_gain=0.2` | hạ gain khởi tạo lớp conv thứ hai trong khối dư để giữ phương sai ổn định qua 6 khối cộng dư? | (ghi 2026-12-18, trước khi chạy) So với B5: **ổn định hơn** (entropy, value_loss ít giật lúc đầu) nhưng mốc 0,9 **không khác rõ**. | 0,406M | 0,795M | 20/20 (**khác rõ so với bản gốc: nhanh hơn**, 1 seed; Kaggle T4). So với B5 (0,836M) sớm hơn 0,04M, **chưa phân biệt được**, khớp giả thuyết. Về ổn định: value_loss ở lần cập nhật đầu tiên (bước 4.096) là 5,3, so với 60,6 ở B5; từ lần cập nhật thứ hai trở đi hai bản gần như nhau (đều dưới 0,5). Tức là res_gain 0,2 chỉ làm êm **lúc khởi đầu**, chưa thấy khác biệt về sau |
+| B13 | `model.spatial_attn=true` | thêm tầng Self-Attention không gian sau tích chập (lai CNN–Transformer) có giúp nhìn quan hệ vật cản không? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ** (nếu khác thì chậm hơn lúc đầu): tầng attention thêm vào có nhánh cộng dư nên không làm hỏng, nhưng 1-1 không cần nhìn quan hệ xa. | 0,750M | 1,511M | 20/20 (không khác rõ, 1 seed; Kaggle CPU). Khớp giả thuyết. Mốc 0,5 muộn hơn cả 2 seed bản gốc (0,586M; 0,676M), hợp với "chậm hơn lúc đầu" nhưng chênh nhỏ, chưa phân biệt được |
+| B14 | `model.activation=silu` | hàm kích hoạt trơn SiLU (hay dùng trong RL hiện đại) so với ReLU/GELU thế nào? | (ghi 2026-12-18, trước khi chạy) Mốc 0,9 **không khác rõ** bản gốc (như B8). | s1: 0,492M<br>s2: 0,446M | s1: 0,766M<br>s2: 1,024M | s1: 20/20 (**khác rõ: nhanh hơn**; laptop). s2: 20/20 (**không khác rõ**; Kaggle CPU). Qua 2 seed: chỉ seed 1 khác rõ. Cả 2 seed vẫn đạt 0,5 và 0,9 sớm hơn cả 2 seed bản gốc, cùng chiều với B8 (GELU). Nói được: "hàm kích hoạt trơn **có xu hướng** nhanh hơn ReLU, chưa đủ seed để kết luận" |
+| B15 | `model.activation=leaky_relu` | lợi thế của SiLU/GELU đến từ việc **không làm chết bộ lọc**, hay từ việc **trơn**? LeakyReLU giống hệt ReLU (gấp khúc, không trơn), chỉ khác là vùng âm có độ dốc 0,01 nên bộ lọc không chết hẳn. Cùng gain √2, cùng seed 1 nên trọng số khởi tạo trùng E01, B8, B14 | (ghi 2026-12-21 00:30, trước khi chạy; thêm sau khi có chẩn đoán) Nếu giả thuyết "bộ lọc chết làm ReLU chậm" đúng: conv1 gần như không có bộ lọc ngủ, và mốc 0,9 gần B8/B14 (khoảng 0,77–0,9M), sớm hơn E01 (1,249M) ít nhất 0,3M. Nếu mốc 0,9 gần E01 (≥ 1,1M) thì lợi thế nằm ở độ trơn, không phải ở bộ lọc chết. Chỉ 1 seed nên chỉ là phép thử có cặp với E01, không phải kết luận chung | 0,627M | 1,503M | 19/20 (không khác rõ, 1 seed; laptop, 186 sps). **Dự đoán "nhanh như B8/B14" sai**: mốc 0,9 muộn hơn cả E01 (1,249M) 0,25M, và muộn hơn B14 0,74M. Đường học không đều: flag_rate khi học 0,83 ở 1,0M, tụt 0,73 ở 1,25M rồi mới lên 0,9 ở 1,50M. conv1: không bộ lọc nào ngủ ở τ = 0,025 (bộ lọc không chết hẳn, đúng như thiết kế), nhưng ở τ = 0,1 thì 34–44% bộ lọc **yếu**, gần như E01 (41–44%); SiLU/GELU chỉ 0–6%. Tức là độ dốc 0,01 giữ cho bộ lọc còn gradient, nhưng tín hiệu ra quá nhỏ nên bộ lọc vẫn gần như vô dụng. Gradient (3 lô): cos 0,33 → 0,18, ‖g_c‖/‖g_a‖ 3,3 → 4,8, giống nhóm ReLU. KL tb 0–1M 0,0075, ngang bản gốc |
+
+### Phát hiện phụ khi chạy B6: nhiều luồng torch hơn lại chậm hơn
+
+Máy Colab runtime TPU v5e-1, chỉ dùng CPU: AMD EPYC 7B13, 12 nhân thật × 2 luồng = 24 vCPU, RAM 48 GB. Chip TPU không dùng.
+
+1. **Nút cổ chai đổi chỗ theo kiến trúc.** Laptop chạy mạng Nature: nghẽn ở giả lập NES (khoảng 10 ms/bước). Colab chạy B6 (MLP 14,46M tham số) với `torch_threads=16`: chỉ được **103 sps**. `top` cho thấy CPU rảnh 78%, chờ đĩa 0%. Mỗi tiến trình game chỉ bận khoảng 9% thời gian (1 phút 55 giây CPU trong 22 phút). Tiến trình chính (mạng + vòng PPO) thì bận suốt. Tức là các game phải ngồi chờ mạng.
+2. **Thời gian cập nhật một lô 512 của B6 theo số luồng** (đo trên máy trên, trong lúc B6 vẫn chạy, nên số tuyệt đối có thể lệch nhưng thứ tự rõ):
+
+   | `torch_threads` | 2 | **4** | 8 | 12 | 16 |
+   |---|---|---|---|---|---|
+   | 1 lô 512 | 245,6 ms | **168,4 ms** | 181,8 ms | 381,0 ms | 447,9 ms |
+   | 32 lô (1 vòng cập nhật) | 7,86 s | **5,39 s** | 5,82 s | 12,19 s | 14,33 s |
+
+   16 luồng chậm **2,7 lần** so với 4 luồng. Từ 12 luồng trở lên thì thời gian tăng vọt.
+3. **Giải thích có thể** (chưa đo tách riêng từng nguyên nhân):
+   - **Tranh nhân:** 16 game + 16 luồng torch = 32 việc trên 12 nhân thật. Các luồng phải chia nhau một nhân qua siêu phân luồng, và hệ điều hành phải liên tục đổi việc.
+   - **Chờ luồng chậm nhất:** mỗi phép nhân ma trận chia cho N luồng, rồi phải đợi tất cả xong (đồng bộ OpenMP). Chỉ cần một luồng bị game chen ngang là cả N luồng phải chờ.
+   - **Băng thông RAM:** ma trận trọng số 28.224 × 512 (khoảng 58 MB) cộng gradient và trạng thái Adam không vừa bộ nhớ đệm. Thêm luồng không thêm đường truyền RAM, chỉ làm các luồng tranh nhau.
+4. **Bài học:** máy nhiều nhân không có nghĩa là nên đặt nhiều luồng torch. Số luồng torch nên vào khoảng số nhân thật trừ đi phần dành cho các tiến trình môi trường. `torch_threads=4` của lệnh gốc là hợp lý. Sau khi đo, B6 được chạy lại từ đầu với `torch_threads=4`, đúng lệnh gốc. Tốc độ sau khi đổi: khoảng **184 sps**, so với 103 sps lúc dùng 16 luồng, tức **nhanh hơn 1,8 lần**. Thời gian B6 giảm từ khoảng 8,1 giờ xuống khoảng 4,5 giờ.
+
+### Chẩn đoán cơ chế: vì sao B4, B8, B14 nhanh hơn bản gốc ở seed 1 (đo sau khi chạy)
+
+**Cập nhật sau seed 2 (2026-12-21):** chỉ B5 (IMPALA) còn khác rõ ở seed 2 (mốc 0,9 0,692M). Còn B4, B8 và B14 đều **không còn khác rõ** theo luật 5: mốc 0,9 lần lượt là 1,094M, 1,196M và 1,024M, đều nằm trong khoảng 0,95–1,71M. Tuy vậy, cả 6 lần chạy (3 mã × 2 seed) vẫn đạt mốc 0,9 sớm hơn cả 2 seed bản gốc (1,249M; 1,409M). Vì vậy câu đúng mức là: "**có xu hướng** nhanh hơn, chưa đủ seed để kết luận". Phần chẩn đoán dưới đây giải thích vì sao seed 1 nhanh hơn, không chứng minh có lợi thế chung.
+
+Ở seed 1, ba mã đi ngược giả thuyết theo chiều "nhanh hơn": B4 (2 thân riêng), B8 (GELU), B14 (SiLU). Ngoài ra B9 chậm hơn và kém ổn định. Để hiểu vì sao, B đo thêm 3 thứ trên checkpoint và log đã có (đo ngày 2026-12-20 và 2026-12-21, không huấn luyện thêm). Đây là quan hệ **tương quan**, chưa phải chứng minh nguyên nhân. Bản gốc E01/E02 (C chạy, feature 004) được lấy từ Drive của C: config.yaml đúng cấu hình gốc, có checkpoint 0,5M, 1,0M, 3M.
+
+**Vì sao so được:** mọi mã đều dùng seed 1, và `train.py` gọi `torch.manual_seed(seed)` ngay trước khi tạo mạng. Vì vậy B9 (ReLU, 512), B8 (GELU) và B14 (SiLU) **bắt đầu từ cùng một bộ trọng số**, chỉ khác hàm kích hoạt. E01 (bản gốc seed 1) cũng bắt đầu từ đúng bộ trọng số đó, nên E01, B8, B14 là một bộ so sánh có cặp: cùng điểm xuất phát, chỉ khác hàm kích hoạt. E02 là bản gốc seed 2.
+
+**1. KL không giải thích được sự khác biệt.** KL trung bình trong 0–1M bước (bỏ lần cập nhật đầu): bản gốc E01/E02 0,0073/0,0076; B14 (SiLU) 0,0088; B8 (GELU) 0,0090. Tức là SiLU/GELU có bước cập nhật to hơn bản gốc khoảng 20%. Nhưng B9 có KL còn cao hơn (0,0093) mà mốc 0,9 vẫn 1,065M, không nhanh hơn bản gốc rõ; B13 và B7 có KL khoảng 0,015 mà lại chậm. Tương quan hạng (Spearman) giữa KL và mốc 0,9 trên các mã B: ρ = −0,47 (n = 13). Kết luận: KL to hơn **không đủ** để giải thích vì sao SiLU nhanh hơn.
+
+Phụ: so với bản gốc thật, B7 (LayerNorm) giật hơn rõ: KL trung bình 0,015 (gấp đôi bản gốc), cao nhất 0,052 (bản gốc 0,011–0,013). Điều này khớp với nhận xét ở dòng B7 trong bảng (lúc đó tạm so với B1–B3).
+
+**2. ReLU để mất bộ lọc ở lớp tích chập đầu, SiLU cứu lại được.** Ảnh đầu vào toàn số không âm (0–1). Một bộ lọc conv1 có tổng trọng số âm thì cho kết quả âm với **mọi** ảnh. Với ReLU, bộ lọc đó ra 0 và có đạo hàm 0, nên không bao giờ được cập nhật nữa (chết vĩnh viễn). SiLU/GELU vẫn có đạo hàm khác 0 ở vùng âm, nên gradient còn kéo bộ lọc về được. Đo trên 2048 khung cố định (1024 từ B9 và 1024 từ B14, cùng một bộ cho mọi mã), ở 6 mốc 0,5–3,0M:
+
+| conv1 (32 bộ lọc) | Lúc khởi tạo: không bao giờ dương | Sau khi học (0,5–3M): không bao giờ dương | Ngủ, τ = 0,025 | Mốc 0,9 |
+|---|---|---|---|---|
+| **E01: bản gốc ReLU, seed 1** | 34% (11/32) | 37,5–40,6%: không hồi lại, còn chết thêm | 41–44% | 1,249M |
+| B9: ReLU, seed 1 (đầu policy gain 1,0) | 34% | 37,5–40,6% | 44–47% | 1,065M |
+| E02: bản gốc ReLU, seed 2 | 16% | 19–22% | 31% | 1,409M |
+| B8: GELU, seed 1 | 34% | 28% | 0% | 0,815M |
+| B14: SiLU, seed 1 | 34% | 15,6%: hồi được hơn một nửa | 0% | 0,766M |
+
+"Ngủ" theo định nghĩa của Sokar và cộng sự (ICML 2023): độ lớn kích hoạt trung bình của một nơ-ron chia cho trung bình của cả tầng, nhỏ hơn hoặc bằng τ. Với SiLU/GELU, một bộ lọc "không bao giờ dương" vẫn truyền tín hiệu âm nhỏ và vẫn có gradient, nên nó không ngủ. Ở lớp FC: E01 chết 8–12%, E02 10–13%, B9 7–12%, B1 (128 nút) 28–37%, B3 (1024 nút) khoảng 6%. B7 (LayerNorm) đưa FC về khoảng 0% nhưng conv1 vẫn ngủ 50–59%.
+
+**Phản chứng (phải nói khi trình bày):**
+- B4 (ReLU, 2 thân riêng): conv1 của thân actor ngủ tới 62–66%, vậy mà B4 học **nhanh hơn**.
+- **E02 so với E01 (mạnh nhất):** cùng là bản gốc ReLU, E02 chỉ có 19–22% bộ lọc conv1 chết sau khi học, khoảng một nửa của E01 (37,5–40,6%), vậy mà E02 đạt mốc 0,9 **muộn hơn** (1,409M so với 1,249M). Nếu bộ lọc chết làm chậm thì phải ngược lại.
+
+Kết luận đúng mức: "SiLU/GELU giữ được bộ lọc sống" là hiện tượng **đo được**, nhưng **chưa chứng minh** được đó là lý do chúng học nhanh hơn.
+
+**3. Gradient của critic lớn hơn gradient của actor trên thân chung, nhưng hai bên không kéo ngược nhau.** Lấy lô 16 × 256 bước từ môi trường huấn luyện, tách loss thành phần actor (loss chính sách bị cắt trừ ent_coef × entropy) và phần critic (vf_coef × value_loss), rồi tính gradient của từng phần lên tham số thân chung. Đo ở checkpoint 0,5M và 1,0M. **Mỗi checkpoint đo trên 3 lô độc lập** (seed 7, 8, 9 cho cả môi trường lẫn việc lấy mẫu hành động). Số ghi dạng trung bình [thấp nhất, cao nhất] qua 3 lô.
+
+Lần đo đầu (2026-12-20) chỉ dùng 1 lô và không cố định seed lấy mẫu hành động; chạy lại thì cos đổi hẳn (ví dụ B14 ở 0,5M: 0,44 rồi −0,004). Vì vậy các số của lần đó **đã bỏ**, thay bằng bảng dưới.
+
+| Mã | cos(g_actor, g_critic) cả lô, 0,5M | cos cả lô, 1,0M | cos thấp nhất theo minibatch (0,5M / 1,0M) | ‖g_critic‖ / ‖g_actor‖, 0,5M | ‖g_critic‖ / ‖g_actor‖, 1,0M |
+|---|---|---|---|---|---|
+| E01 (ReLU, seed 1) | 0,01 [−0,12; 0,12] | 0,13 [−0,19; 0,42] | −0,28 / −0,44 | 3,2 [2,8; 3,6] | 5,3 [4,2; 6,0] |
+| E02 (ReLU, seed 2) | 0,11 [−0,18; 0,45] | 0,23 [0,02; 0,58] | −0,30 / −0,36 | 3,4 [3,3; 3,6] | 5,9 [5,0; 7,6] |
+| B9 (ReLU, gain 1,0) | 0,33 [0,07; 0,57] | 0,12 [0,01; 0,18] | −0,21 / −0,29 | 3,0 [2,2; 3,7] | 5,7 [4,7; 6,4] |
+| B8 (GELU) | 0,01 [−0,15; 0,18] | 0,34 [0,28; 0,41] | −0,27 / −0,15 | 3,1 [3,1; 3,1] | 4,7 [3,4; 5,8] |
+| B14 (SiLU) | 0,18 [0,06; 0,28] | 0,13 [−0,03; 0,33] | −0,26 / −0,24 | 2,7 [2,0; 3,4] | 7,5 [6,3; 9,7] |
+| B7 (LayerNorm) | −0,00 [−0,12; 0,09] | −0,06 [−0,27; 0,06] | −0,24 / −0,34 | 1,6 [1,6; 1,7] | 2,5 [2,3; 2,9] |
+
+(Ngưỡng của 2 vectơ ngẫu nhiên cùng kích thước là 1/√d ≈ 0,0008.)
+
+- **cos dao động mạnh giữa các lô** (ví dụ E01 ở 1,0M: từ −0,19 đến 0,42), nên không mã nào có xu hướng "kéo ngược nhau" nhất quán. Trung bình thường hơi dương, tức là hai gradient gần như vuông góc hoặc hơi cùng hướng. Ý "critic và actor tranh nhau thân chung" **không được ủng hộ**.
+- **Tỉ lệ độ lớn thì ổn định**: ở mọi mạng không có LayerNorm, gradient critic lớn gấp **khoảng 3 lần** gradient actor ở 0,5M và **5–7,5 lần** ở 1,0M, dù đã nhân vf_coef = 0,25. Khoảng [thấp nhất, cao nhất] của 3 lô hẹp. Cả gradient còn bị giới hạn chuẩn ở 0,5, nên phần dành cho actor nhỏ đi.
+- Hiện tượng lấn át **không giải thích được SiLU**: B14 có tỉ lệ cao nhất ở 1,0M (7,5) mà vẫn đạt 0,9 sớm nhất trong nhóm thân chung 512.
+- LayerNorm (B7) giảm tỉ lệ còn khoảng một nửa (1,6 và 2,5), nhưng B7 không nhanh hơn rõ.
+- Với B4 (2 thân riêng): giả thuyết "thân actor không bị critic lấn át nên học nhanh hơn" vẫn có thể đúng, nhưng chưa được kiểm tra trực tiếp. Ở seed 2, B4 cũng không còn nhanh hơn rõ. Lưu ý: Adam chuẩn hóa độ lớn theo từng tham số, nên tỉ lệ gradient không chuyển thẳng thành tỉ lệ cập nhật.
+
+**Việc cần làm để chứng minh nguyên nhân (chưa chạy, mỗi lần đổi 1 yếu tố, theo lệnh gốc):**
+
+| Mã đề xuất | Phần đổi | Dự đoán nếu giả thuyết đúng |
+|---|---|---|
+| **B15 (đã chạy, xong 2026-12-21 04:52)** | `model.activation=leaky_relu` | Chọn LeakyReLU thay vì ELU: LeakyReLU giữ nguyên dạng gấp khúc của ReLU, chỉ bỏ vùng đạo hàm 0, nên tách được đúng một yếu tố "bộ lọc chết". ELU vừa trơn vừa không chết, nên không tách được. Dự đoán và kết quả xem dòng B15 trong bảng và đoạn ngay dưới |
+| (chưa đặt) | `algo.vf_coef=0.1` | Giảm lấn át của critic trên thân chung. Nếu mốc 0,9 gần B4 (0,905M) thì giả thuyết "critic lấn át" được củng cố |
+
+**Kết quả B15 (LeakyReLU, seed 1): giả thuyết "chỉ cần bộ lọc không chết" bị bác ở seed này.** Dự đoán ghi trước: nếu bộ lọc chết là nguyên nhân thì mốc 0,9 khoảng 0,77–0,9M; nếu ≥ 1,1M thì lợi thế nằm ở chỗ khác. Kết quả: **1,503M**, muộn hơn cả E01 (1,249M). Đo conv1 cho thấy lý do có thể: với độ dốc 0,01, bộ lọc "không bao giờ dương" vẫn còn gradient (0% ngủ ở τ = 0,025) nhưng tín hiệu ra nhỏ cỡ 1% nên vẫn yếu (34–44% ở τ = 0,1, gần bằng E01). SiLU/GELU có vùng âm cho tín hiệu đáng kể (SiLU nhỏ nhất khoảng −0,28) nên bộ lọc vẫn **dùng được**, không chỉ "còn sống" (0–6% ở τ = 0,1). Giả thuyết được sửa lại: điều quan trọng có thể là bộ lọc ở vùng âm **còn đóng góp tín hiệu**, không phải chỉ còn đạo hàm khác 0. Giả thuyết mới này mới chỉ khớp sau khi thấy dữ liệu, chưa được kiểm tra. Lưu ý: B15 và E01 đều nằm trong khoảng "không khác rõ" (0,95–1,71M), và chỉ có 1 seed, nên đây là một dự đoán thất bại chứ không phải kết luận LeakyReLU kém hơn ReLU.
+
+Seed 2 của B4, B8, B14, B10 (chạy trên Kaggle, xong ngày 2026-12-20 và 2026-12-21) là một phép thử: ở seed 2, ReLU lúc khởi tạo chỉ mất 16% bộ lọc conv1, so với 34% ở seed 1. **Kết quả:** khoảng cách giữa SiLU/GELU và bản gốc thu hẹp lại. B14 đạt 0,9 sớm hơn E02 0,39M (seed 1: sớm hơn E01 0,48M); B8 sớm hơn E02 0,21M (seed 1: 0,43M). Điều này **hợp với** giả thuyết "SiLU/GELU có lợi nhờ cứu bộ lọc": khi ReLU mất ít bộ lọc hơn thì lợi thế cũng nhỏ đi. Nhưng chỉ có 2 seed, và độ lệch giữa 2 seed bản gốc đã là 0,16M, nên đây chỉ là gợi ý, không phải bằng chứng.
+
+**Đo conv1 trên checkpoint seed 2 (2026-12-21; dự đoán ghi trước khi đo: B8/B14 seed 2 gần 0% ngủ, E02 khoảng 19–22% "không bao giờ dương").** Cùng 2048 khung cố định như trên. E02 và B8/B14 seed 2 bắt đầu từ cùng một bộ trọng số, nên đây là **cặp so sánh thứ hai**.
+
+| conv1 (32 bộ lọc), seed 2 | Không bao giờ dương (0,5–3M) | Ngủ, τ = 0,025 | Mốc 0,9 |
+|---|---|---|---|
+| E02: ReLU | 19–22% | 31% | 1,409M |
+| B8 s2: GELU | 9,4% (lúc khởi tạo 16%: hồi lại) | 0% | 1,196M |
+| B14 s2: SiLU | 6,3% (hồi lại) | 0% | 1,024M |
+| B4 s2: ReLU, 2 thân, thân actor | 22–34% | 34–53% | 1,094M |
+| B10 s2: ReLU + CoordConv | 28–41% | 31–44% | 1,159M |
+
+Dự đoán **đúng**: ở cả 2 cặp (seed 1 và seed 2), SiLU/GELU không có bộ lọc ngủ, còn ReLU thì có. Tuy nhiên B4 s2 và B10 s2 có nhiều bộ lọc ngủ hơn E02 mà vẫn đạt 0,9 sớm hơn E02. Đây là thêm hai phản chứng cho ý "bộ lọc ngủ làm chậm", cùng kiểu với E02 so với E01.
+
+**Thống kê cho mẫu nhỏ (tính 2026-12-21).** Cách tính: giả sử đổi kiến trúc không có tác dụng gì, thì các lần chạy hoán đổi cho nhau được, và xác suất để 2 lần chạy bản gốc tình cờ là 2 lần chậm nhất bằng 1 / (số cách chọn 2 trong n).
+- B4, B8, B14 (6 lần chạy) đều đạt 0,9 sớm hơn cả 2 seed bản gốc: p = 1/28 ≈ **0,036**.
+- Chỉ xét SiLU và GELU (4 lần chạy): p = 1/15 ≈ **0,067**, chưa qua ngưỡng 0,05.
+- Một mã có 2 seed so với 2 seed bản gốc: p nhỏ nhất có thể đạt là 1/6 ≈ 0,17. Nghĩa là **với 2 seed mỗi bên thì không bao giờ chứng minh được khác biệt ở mức 0,05**, dù kết quả có đẹp đến đâu. Cần ít nhất 3 seed mỗi bên (p nhỏ nhất 0,05), tốt hơn là 4 (0,014).
+- Phải nói kèm hai điểm yếu. (1) **Chọn sau khi thấy kết quả:** B4, B8, B14 được chọn ra vì nhanh ở seed 1, trong số 14 mã, nên p = 0,036 đánh giá thấp xác suất tình cờ. Phép thử công bằng chỉ là seed 2. (2) **Bản gốc có thể là seed chậm:** ở seed 1 có 9/13 mã nhanh hơn E01, kể cả B9 chỉ đổi gain đầu policy; ở seed 2 cả 4/4 mã nhanh hơn E02, kể cả B10. Bản gốc chỉ có 2 seed, nên rất có thể cả hai đều nằm ở phía chậm của phân bố. Khi đó các chữ "nhanh hơn" ở trên phần lớn là do mốc so sánh thấp.
+- Đã kiểm tra khả năng lệch hệ thống: code huấn luyện từ 2026-11-30 đến nay chỉ đổi `model.py` (mặc định đã có test giữ đúng mạng cũ); cấu hình E01/E02 giống các lần chạy B, chỉ khác `video: true` (chỉ quay lúc chấm). E01/E02 chạy GPU của C, các lần chạy B chạy CPU. Khác máy làm đường đi ngẫu nhiên khác nhau nhưng không làm lệch về một phía.
+
+**Chạy lại:** script `scripts/chan_doan.py`. Chạy từ thư mục repo (cần có `runs/1-1/thu-B*-s*`, và bản gốc của C ở `runs/1-1/exp-gamma09-s1`, `-s2`): `python scripts/chan_doan.py --phan 1 2 3 4`. Kết quả nằm trong `runs/chan-doan/phan1.csv` đến `phan4.csv`; phần 3 có thêm `phan3-tong-hop.csv` (3 lô, seed 7, 8, 9). Đo riêng vài mã: `--ma E02 B8s2 B14s2 --hau-to=_seed2` (kết quả seed 2 ở `phan1_seed2.csv`, `phan2_seed2.csv`). Trên Windows, nếu gặp lỗi `charmap codec` khi in tiếng Việt thì đặt `PYTHONUTF8=1`. Biểu đồ chấm ở slide: `python scripts/ve_bieu_do_cham.py docs/hinh/bieu-do-cham-phan-B.png`.
 
 ## Phần của C: thuật toán PPO (12 lần chạy)
 
