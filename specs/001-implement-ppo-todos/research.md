@@ -177,3 +177,24 @@ gặp nhiều hơn ở bước vẽ đồ thị, môi trường GPU và huấn l
   [eval-results 006 mục 2a](../006-extra-level-4-2/eval-results.md)).
 - **Cách sửa**: chạy lần mới R07 chỉ đổi trọng số thưởng xu và quái về 0 (`env.weights=[1, 1, 2, 0, 0]`, không thêm wrapper
   mẹo) → đã qua ống ở mốc 500k (`x_pos` = 2352) và đạt `flag_rate` = 1.00 (20/20) ở 4.5M bước.
+
+## Lỗi đã gặp (A)
+
+Phần `mario_ppo/wrappers.py` (`FrameSkip`, `GrayResize`, `ScalarizeReward`, `NoProgressTruncation`, `FlagBonus`) qua đủ 14/14 bài kiểm tra (`test_wrappers.py` 7, `test_tricks.py` 7). Các lỗi thực tế gặp chủ yếu ở cấu hình môi trường Windows và kiểm thử CLI:
+
+### 1. Ràng buộc `numpy<2` cho `nes-py 8.2.1` (feature 001)
+
+- **Hiện tượng**: khi thử cài mới trên môi trường có NumPy ≥ 2, `nes-py 8.2.1` bị tràn số nguyên khi khởi tạo/bước trong trình giả lập NES.
+- **Cách sửa**: giữ chặt `numpy<2` (`1.26.4`) trong `pyproject.toml` và `uv.lock`, không nâng cấp NumPy khi cài thêm thư viện cho các feature sau.
+
+### 2. Lỗi bảng mã `cp1252` (`charmap`) khi chạy `pytest` trên PowerShell (feature 004, 005)
+
+- **Hiện tượng**: chạy `.venv\Scripts\python.exe -m pytest -q` trên PowerShell Windows làm `tests/test_plot.py::test_cli_curves_and_hist` báo `UnicodeEncodeError: 'charmap' codec can't encode character '\u0110'` vì tiến trình con của `mario_ppo.plot` in tiếng Việt có dấu ra `stdout`.
+- **Nguyên nhân**: mặc định trên Windows, `subprocess.run(..., text=True)` kế thừa bảng mã `cp1252` thay vì UTF-8.
+- **Cách sửa**: đặt `$env:PYTHONUTF8 = "1"` trước khi chạy `pytest`, đồng thời trong `mario_ppo/package.py` (`verify`) chủ động truyền `PYTHONUTF8="1"` vào biến môi trường của các tiến trình con (`pytest`, `evaluate`).
+
+### 3. Lỗi `lstrip("./")` làm sót `.specify/feature.json` khi kiểm tra gói nộp (feature 005)
+
+- **Hiện tượng**: khi chạy `tests/test_package.py::test_verify_detects_modified_evaluate_and_forbidden_files`, hàm `_is_forbidden` bỏ sót tệp cấm `.specify/feature.json` bên trong tệp zip.
+- **Nguyên nhân**: `rel_path.lstrip("./")` xóa toàn bộ các ký tự `.` và `/` ở đầu chuỗi, biến `.specify/feature.json` thành `specify/feature.json` nên không khớp tập `FORBIDDEN_EXACT`.
+- **Cách sửa**: đổi sang `rel_path.replace("\\", "/").removeprefix("./").lstrip("/")` → toàn bộ 6/6 test trong `tests/test_package.py` (tổng 65/65 test toàn dự án) đều qua.
