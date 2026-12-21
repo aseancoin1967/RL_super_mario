@@ -1,0 +1,267 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{hyperref}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==================== TRANG BÌA (TRANG 1) ====================
+\begin{titlepage}
+    \centering
+    \vspace*{2.5cm}
+    {\large \textbf{ĐỒ ÁN MÔN HỌC: HỌC TĂNG CƯỜNG (REINFORCEMENT LEARNING)}\par}
+    \vspace{1.5cm}
+    \rule{\linewidth}{0.8pt}\\[0.5cm]
+    {\LARGE \textbf{HUẤN LUYỆN TÁC TỬ CHƠI \texttt{mo-supermario-v0} BẰNG PPO}\par}
+    \vspace{0.3cm}
+    {\large (Tự cài đặt Actor-Critic, GAE, PPO và huấn luyện vượt các màn 1-1, 6-1, 4-2)\par}
+    \rule{\linewidth}{0.8pt}\\[2cm]
+
+    \textbf{Nhóm thực hiện:} Nhóm \texttt{<Điền số nhóm>}\\[0.8cm]
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Vai trò} & \textbf{Thành viên} & \textbf{Mã sinh viên} \\
+        \midrule
+        A & Đạt & \texttt{<MSSV A>} \\
+        B & \texttt{<Tên thành viên B>} & \texttt{<MSSV B>} \\
+        C & \texttt{<Tên thành viên C>} & \texttt{<MSSV C>} \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\large Tháng 12/2026\par}
+\end{titlepage}
+
+% ==================== NỘI DUNG (TỪ TRANG 2) ====================
+\setcounter{page}{2}
+
+\section{Cài đặt}
+
+Nhóm tự cài đặt toàn bộ các thành phần lõi của tác tử PPO trên nền \texttt{mo-gymnasium} và \texttt{PyTorch} (không dùng thư viện RL bậc cao ngoài nhóm), giữ nguyên \texttt{mario\_ppo/evaluate.py} và nhánh \texttt{eval\_mode=True} của \texttt{mario\_ppo/env.py}.
+
+\subsection{Môi trường và wrappers (A)}
+Đầu vào mạng chỉ là ảnh tiền xử lý dạng \texttt{uint8} kích thước $(4, 84, 84)$; không đưa RAM, tọa độ hay \texttt{info} vào mạng.
+\begin{itemize}
+    \item \textbf{\texttt{FrameSkip(skip=4)}}: Lặp mỗi hành động qua 4 khung hình liên tiếp, cộng dồn véc-tơ thưởng 5 thành phần (\texttt{float32}), dừng sớm khi \texttt{terminated} hoặc \texttt{truncated}, trả khung hình cuối.
+    \item \textbf{\texttt{GrayResize(size=84)}}: Chuyển ảnh RGB sang ảnh xám $84\times 84$ (\texttt{uint8}); kết hợp xếp chồng 4 khung (\texttt{FrameStack}) giúp mạng CNN nhận biết hướng và vận tốc di chuyển.
+    \item \textbf{\texttt{ScalarizeReward(weights)}}: Nhân vô hướng véc-tơ thưởng $[x_{\text{pos}}, \text{time}, \text{death}, \text{coin}, \text{enemy}]$ (mặc định $[1.0, 1.0, 2.0, 0.05, 0.05]$; màn $4\text{-}2$ R07 đặt $[1, 1, 2, 0, 0]$).
+    \item \textbf{Mẹo huấn luyện (chỉ bật trong khối \texttt{if not eval\_mode:})}: \texttt{NoProgressTruncation(max\_steps=200)} đặt \texttt{truncated=True} khi không vượt \texttt{best\_x} sau 200 bước (không đặt \texttt{terminated}, giữ bootstrap $V(s')$); \texttt{FlagBonus(bonus=5.0)} cộng thêm vào thành phần $x$ khi chạm cờ. Ba lần chạy nộp (\texttt{1-1} R01, \texttt{6-1} R05, \texttt{4-2} R07) không bật hai mẹo này.
+\end{itemize}
+
+\subsection{Mạng Actor-Critic, GAE và PPO (B, C)}
+\begin{itemize}
+    \item \textbf{\texttt{ActorCritic} (\texttt{mario\_ppo/model.py})}: Kiến trúc Nature-CNN (3 lớp tích chập + FC 512) làm thân chung, tách hai đầu \texttt{policy} (7 hành động tập \texttt{simple}) và \texttt{value}, tổng $1.688.232$ tham số. Hỗ trợ nạp trọng số chuyển giao qua khóa \texttt{init\_from} trong \texttt{train.py} (giữ \texttt{global\_step=0}, bộ tối ưu mới).
+    \item \textbf{GAE và PPO (\texttt{mario\_ppo/ppo.py})}: Tự cài \texttt{compute\_gae} phân biệt \texttt{terminated} và \texttt{truncated} (bootstrap từ \texttt{final\_value}), chuẩn hóa lợi thế theo minibatch, cắt tỉ lệ chính sách với $\epsilon=0.2$, hệ số entropy $0.01$, value $0.25$, cắt gradient $0.5$.
+\end{itemize}
+
+\subsection{Lỗi đã gặp (cả 3 thành viên) và kết quả kiểm thử}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Các lỗi gặp phải và cách khắc phục của 3 thành viên}
+\begin{tabular}{p{1.3cm}p{7.6cm}p{7.6cm}}
+\toprule
+\textbf{Người} & \textbf{Lỗi gặp phải} & \textbf{Cách khắc phục} \\
+\midrule
+A & \texttt{nes-py 8.2.1} tràn số trên NumPy $\ge 2$; PowerShell báo lỗi mã \texttt{cp1252} khi \texttt{plot.py} in tiếng Việt; hàm kiểm tra gói bỏ sót \texttt{.specify/feature.json}. & Khóa \texttt{numpy<2} (\texttt{1.26.4}); đặt \texttt{PYTHONUTF8=1} khi chạy; dùng \texttt{removeprefix('./')} thay \texttt{lstrip('./')} trong \texttt{package.py}. \\
+B & \texttt{train.py} báo \texttt{cannot find context for 'forkserver'} trên Windows; \texttt{pytest.exe} lỗi \texttt{uv trampoline} khi chuyển thư mục; \texttt{FlagBonus=15} quá lớn so với thang thưởng. & Chuyển sang \texttt{spawn} khi hệ điều hành không hỗ trợ \texttt{forkserver}; gọi qua \texttt{python -m pytest}; hạ \texttt{FlagBonus} xuống 5. \\
+C & \texttt{uv sync} mặc định cài \texttt{torch} bản CPU trên máy có GPU; \texttt{plot.py} tách sai nhãn \texttt{gamma=0.9}; histogram bị chồng cột; R06 cày điểm trên 4-2. & Cài đè \texttt{torch+cu128} cục bộ cho GPU RTX 3050; đổi \texttt{split('=')} thành \texttt{rsplit('=')}; tách histogram thành hàng con; tắt thưởng xu/quái ở R07. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Kết quả kiểm thử tự động (\texttt{python -m pytest -q})}
+\begin{tabular}{llcl}
+\toprule
+\textbf{Tệp kiểm thử} & \textbf{Phạm vi} & \textbf{Số test} & \textbf{Kết quả} \\
+\midrule
+\texttt{test\_wrappers.py} & \texttt{FrameSkip}, \texttt{GrayResize}, \texttt{ScalarizeReward} & 7 & Passed \\
+\texttt{test\_model.py} & Kiến trúc \texttt{ActorCritic}, shape \texttt{forward}/\texttt{act} & 5 & Passed \\
+\texttt{test\_gae.py} & Tính GAE, phân biệt \texttt{terminated}/\texttt{truncated} & 8 & Passed \\
+\texttt{test\_ppo.py} & Các hàm loss và \texttt{ppo\_update} & 10 & Passed \\
+\texttt{test\_pipeline.py} & Tích hợp \texttt{make\_env}, train ngắn, \texttt{evaluate} & 5 & Passed \\
+\texttt{test\_tricks.py} & \texttt{NoProgressTruncation}, \texttt{FlagBonus}, \texttt{eval\_mode} & 7 & Passed \\
+\texttt{test\_plot.py} & Đọc CSV/JSON, gộp seed, vẽ hình & 11 & Passed \\
+\texttt{test\_transfer.py} & Khóa \texttt{init\_from} học chuyển giao & 6 & Passed \\
+\texttt{test\_package.py} & Đóng gói và kiểm tra sạch \texttt{nhom-<số>.zip} & 6 & Passed \\
+\midrule
+\textbf{Tổng cộng} & \textbf{Toàn bộ mã nguồn} & \textbf{65} & \textbf{65 passed} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Thiết lập huấn luyện (B)}
+
+Cả ba màn nộp dùng cùng mã PPO và cùng siêu tham số PPO, khác nhau ở màn, cách khởi tạo và tổng số bước khai báo. Riêng $4\text{-}2$ đổi trọng số xu và hạ quái từ $0.05$ về $0$, vì lần chạy đầu R06 học cách đứng cày điểm thay vì về đích. Màn $1\text{-}1$ huấn luyện từ đầu; màn thưởng $6\text{-}1$ khởi tạo từ checkpoint $1\text{-}1$ cuối cùng (R01, bước $5.001.216$); màn ngoài danh sách $4\text{-}2$ khởi tạo từ checkpoint $6\text{-}1$ đã nộp (R05, bước $9.003.008$). Mỗi lần khởi tạo chỉ nạp trọng số mạng; bộ tối ưu Adam và lịch tốc độ học bắt đầu lại từ đầu.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Cấu hình cuối cùng của các lần chạy nộp}
+\begin{tabular}{llll}
+\toprule
+\textbf{Tham số} & \textbf{1-1 (R01)} & \textbf{6-1 (R05)} & \textbf{4-2 (R07)} \\
+\midrule
+Tập hành động / Tiền xử lý & \texttt{simple} (7), $4\times 84\times 84$ xám, NOOP $\le 30$ & Như 1-1 & Như 1-1 \\
+Trọng số $[x, t, \text{chết}, \text{xu}, \text{quái}]$ & $1, 1, 2, 0.05, 0.05$; chuẩn hóa thưởng & Như 1-1 & \textbf{$1, 1, 2, 0, 0$}; chuẩn hóa \\
+Thưởng cờ, cắt lượt không tiến & Không & Không & Không \\
+Mạng & CNN 3 conv + FC 512, 1.688.232 tham số & Như 1-1 & Như 1-1 \\
+Batch / Epoch / Minibatch & $16 \times 256 = 4096$ mẫu / $4 \times 8$ & Như 1-1 & Như 1-1 \\
+Tốc độ học / $\gamma$ / $\lambda$ / clip & $2.5\text{e-}4$ tuyến tính về 0 / $0.9$ / $0.95$ / $0.2$ & Như 1-1 (10M) & Như 6-1 (10M) \\
+Entropy / Value / Grad norm & $0.01$ / $0.25$ / $0.5$, seed 1 & Như 1-1 & Như 1-1 \\
+Khởi tạo & Từ đầu (trọng số ngẫu nhiên) & Từ R01 ($5.001.216$) & Từ R05 ($9.003.008$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Phần cứng, số bước, tốc độ và kết quả đánh giá (20 lượt, \texttt{seed 2026})}
+\begin{tabular}{p{3.4cm}p{3.7cm}p{4.6cm}p{3.7cm}}
+\toprule
+\textbf{Mục} & \textbf{1-1 (R01)} & \textbf{6-1 (R05)} & \textbf{4-2 (R07)} \\
+\midrule
+Phần cứng & Ryzen 7 7840HS (8/16), 16 GB RAM, CPU & 0--1M: i5-1135G7 (4/8), 7.8 GB, CPU; 1M--10M: Ryzen 7 + RTX 3050 (CUDA) & Ryzen 7 7840HS + RTX 3050 6 GB (CUDA) \\
+Số bước chạy trên màn & 5.001.216 (1221 update) & 10.002.432 (2442 update) & 4.554.752 (dừng sớm) \\
+Checkpoint nộp & 5.001.216 & 9.003.008 ($\le 10$M theo đề) & 4.501.504 \\
+Số bước tích lũy & 5.001.216 & 14.004.224 & 18.505.728 \\
+Thời gian / Tốc độ & 3h 41m / 377 sps & 5h 56m / 171 (0--1M), 580 sps (1--10M) & 2h 19m / 545 sps \\
+\texttt{flag\_rate} (20 lượt) & \textbf{1.00} & \textbf{1.00} & \textbf{1.00} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Đường cong học (B)}
+
+\subsection{Màn 1-1}
+Tác tử học gần như toàn bộ trong 1M bước đầu: $x$ trung bình tăng từ 470 lên 2995, lợi tức từ 12 lên 97; tỉ lệ chạm cờ vượt 0.05 ở bước 344.064, đạt 0.5 ở bước 618.496 và 0.9 ở bước 1.253.376. Sau 2M bước các đường đi ngang: lợi tức 96--103, $x$ 2962--3161 (cột cờ ở $x=3161$), chạm cờ 0.85--1.00. Đánh giá 5 lượt ở checkpoint cho 0.4 (500k), 0.6 (1M), 0.8 (1.5M) và 1.0 từ 2M tới 5M. Entropy bắt đầu ở 1.94 (sát $\ln 7 \approx 1.95$), giảm còn 0.76 ở bước 270k, rồi dao động 0.61--0.77 từ 1M bước. Approx KL $\le 0.018$ và clipfrac $\le 0.15$, giảm dần về 0 ở 5M do tốc độ học giảm tuyến tính (còn $1.4\text{e-}7$).
+
+\begin{figure}[H]
+\centering
+\IfFileExists{figures/1-1-curves.png}{\includegraphics[width=0.82\linewidth]{figures/1-1-curves.png}}{\fbox{\parbox{0.8\linewidth}{\centering\vspace{0.8cm}[Chèn \texttt{figures/1-1-curves.png}]\vspace{0.8cm}}}}
+\caption{Đường cong học R01 trên màn 1-1 (trung bình 100 lượt gần nhất; trục hoành: triệu bước).}
+\end{figure}
+
+\subsection{Màn 6-1}
+Ở lần cập nhật đầu, chính sách 1-1 chỉ đi được $x=578$ ($\approx 19\%$ màn, cột cờ ở $x=2969$), nhưng học lại nhanh: chạm cờ đạt 0.5 ở bước 376.832, 0.8 ở bước 647.168, $x=2.861$ ở 1M. Sau 1M tiến bộ chậm lại: lần đầu $\ge 0.95$ ở bước 1.265.664, lần đầu 1.00 ở bước 4.194.304; từ 7M không xuống dưới 0.96. Sau khi nối tiếp ở 1M có một lần tụt xuống 0.64 (bước 1.040.384) rồi hồi lại sau khoảng 50k bước. Entropy bắt đầu ở 0.73 (kế thừa từ 1-1), dao động 0.47--0.68 tới 7M, thấp nhất 0.33 ở 8M rồi lên 0.50 ở cuối. Approx KL và clipfrac cao nhất ngay lần cập nhật đầu sau chuyển giao (0.053 và 0.25), sau đó giảm dần về 0.
+
+\begin{figure}[H]
+\centering
+\IfFileExists{figures/6-1-curves.png}{\includegraphics[width=0.82\linewidth]{figures/6-1-curves.png}}{\fbox{\parbox{0.8\linewidth}{\centering\vspace{0.8cm}[Chèn \texttt{figures/6-1-curves.png}]\vspace{0.8cm}}}}
+\caption{Đường cong học R05 trên màn 6-1 (khởi tạo từ R01 5M; 0--1M máy B, 1M--10M máy C).}
+\end{figure}
+
+\subsection{Màn 4-2 (điểm thưởng)}
+Checkpoint 6-1 đánh giá zero-shot trên 4-2 đạt \texttt{flag\_rate} 0.00 ($x$ TB 653, xa nhất 1234). \textbf{R06} (xu, quái 0.05) đứng nhảy tại chỗ trước ống $x=1234$ để cày điểm (174.8 thưởng/lượt so với 106.0 khi chạm cờ), đạt 0.00 ở 3M--4M. \textbf{R07} (bỏ thưởng xu, quái về 0) giúp đứng cày chỉ còn 28.1/lượt so với 105.5 khi chạm cờ. Tuy $x$ vượt 2000 trong 200k bước đầu, trước 2.3M Mario hay đứng trên nóc ống cuối ($x=3010$) tới hết giờ (độ dài TB 1279 bước). Từ 2.34M chạm cờ tăng vọt từ 0.11 lên 0.81 (2.48M); các mốc 2.5M, 3M, 3.5M, 4M, 4.5M đạt 0.85, 0.80, 0.85, 0.90 và 1.00 (nộp 4.5M).
+
+\begin{figure}[H]
+\centering
+\IfFileExists{figures/4-2-curves.png}{\includegraphics[width=0.82\linewidth]{figures/4-2-curves.png}}{\fbox{\parbox{0.8\linewidth}{\centering\vspace{0.8cm}[Chèn \texttt{figures/4-2-curves.png}]\vspace{0.8cm}}}}
+\caption{Đường cong học R06 (xu, quái 0.05) và R07 (xu, quái 0, nộp) trên màn 4-2.}
+\end{figure}
+
+% ==============================================================================
+\section{Thí nghiệm so sánh: $\gamma = 0.9$ so với $\gamma = 0.99$ (C)}
+
+\textbf{Giả thuyết (đã commit trước khi chạy)}: Trên màn 1-1 có phần thưởng dày theo $\Delta x_{\text{pos}}$, $\gamma = 0.9$ (chân trời $\approx 10$ bước) sẽ ít nhiễu gán công hơn và hội tụ nhanh, ổn định hơn $\gamma = 0.99$ (chân trời $\approx 100$ bước). Nhóm chạy 4 lần (E01--E04) trên cùng máy C (Ryzen 7 7840HS + RTX 3050), ngân sách 3M bước, chỉ đổi \texttt{algo.gamma} và \texttt{seed} (1, 2).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Kết quả thí nghiệm so sánh $\gamma = 0.9$ và $\gamma = 0.99$ (màn 1-1, 3M bước)}
+\begin{tabular}{lccclll}
+\toprule
+\textbf{Mã} & $\gamma$ & \textbf{Seed} & \textbf{Bước $\ge 0.5$} & \textbf{Bước $\ge 0.9$} & \textbf{\texttt{flag\_rate} (20 lượt)} & \textbf{Số bước TB / Entropy cuối} \\
+\midrule
+E01 & 0.9 & 1 & 585.728 & 1.249.280 & \textbf{1.00} (20/20) & 267.8 / 0.588 \\
+E02 & 0.9 & 2 & 675.840 & 1.409.024 & \textbf{1.00} (20/20) & 272.0 / 0.541 \\
+E03 & 0.99 & 1 & 1.183.744 & 2.146.304 & \textbf{0.95} (19/20) & 278.6 / 0.799 \\
+E04 & 0.99 & 2 & 675.840 & 1.523.712 & \textbf{1.00} (20/20) & 290.0 / 0.701 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kết luận}: Cả hai cấu hình đều vượt màn tốt trong 3M bước ($\gamma=0.9$: 1.00; $\gamma=0.99$: 0.975), nên về \texttt{flag\_rate} cuối chưa đủ bằng chứng tách biệt rõ với $n=2$ seed. Tuy nhiên, xét mốc đạt $\ge 0.9$, cả hai seed của $\gamma=0.9$ (1.25M--1.41M) đều sớm hơn cả hai seed của $\gamma=0.99$ (1.52M--2.15M, không chồng lấn), độ phân tán giữa 2 seed nhỏ hơn gần 3.9 lần, entropy cuối thấp hơn (0.565 vs 0.750) và về đích nhanh hơn (269.9 vs 284.3 bước) --- ủng hộ một phần giả thuyết ban đầu.
+
+\begin{figure}[H]
+\centering
+\IfFileExists{figures/exp-gamma-curves.png}{\includegraphics[width=0.82\linewidth]{figures/exp-gamma-curves.png}}{\fbox{\parbox{0.8\linewidth}{\centering\vspace{0.8cm}[Chèn \texttt{figures/exp-gamma-curves.png}]\vspace{0.8cm}}}}
+\caption{Đường cong học gộp 2 seed giữa $\gamma = 0.9$ và $\gamma = 0.99$ trên màn 1-1.}
+\end{figure}
+
+% ==============================================================================
+\section{Phân tích thất bại (A)}
+
+Phân tích dựa trên giao thức đánh giá 20 lượt (\texttt{seed 2026}, NOOP ngẫu nhiên $0..30$ bước đầu) và ảnh khung hình tại các lượt chết:
+\begin{itemize}
+    \item \textbf{Màn 1-1}: Các lượt chết giai đoạn đầu (500k--1M) dừng tại $x \approx 1660\text{--}1790$ và $2758$ (cụm bậc thang có hố ở giữa). Từ 4.5M--5M đạt 1.00. R02 bật 2 mẹo cũng cho kết quả tương tự.
+    \item \textbf{Màn thưởng 6-1}: Đánh giá 20 lượt trên 10 checkpoint của R05 ghi nhận \textbf{23 lượt chết}. Tỉ lệ chạm cờ dao động (5M: 1.00; 6M: 0.80; 9M: 1.00; 9.5M--10M: 0.95), nên nhóm chọn checkpoint 9M (0 lượt chết) làm bản nộp.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Phân loại 23 lượt chết trên 10 checkpoint của màn 6-1 (R05)}
+\begin{tabular}{llcl}
+\toprule
+\textbf{Nguyên nhân} & \textbf{Cụm vị trí $x$} & \textbf{Số lượt} & \textbf{Mô tả chướng ngại} \\
+\midrule
+Rơi hố & $2180\text{--}2186$ & 3 & Dãy bậc nổi giữa các hố (500k) \\
+Rơi hố & $2661\text{--}2683$ & 3 & Hố sau đồi xanh (3M, 6M, 6.5M) \\
+Rơi hố & $2802\text{--}2813$ & 5 & Hố giữa cầu thang cuối và cột gạch cao (500k, 1.5M) \\
+Spiny (Lakitu ném) & $525;\; 1374\text{--}1410$ & 3 & Spiny bò tới chỗ đứng trên bậc/cột gạch (1M, 1.5M, 6M) \\
+Spiny, Lakitu & $1969\text{--}2004;\; 2354\text{--}2403$ & 6 & Va chạm Spiny trên đỉnh cầu thang hoặc trứng rơi (500k, 3M, 6M) \\
+Cây ăn thịt & $1636\text{--}1641$ & 3 & Nhảy lên ống xanh đúng lúc cây thò lên (1M, 9.5M, 10M) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Rơi hố (11/23)} tập trung ở mốc sớm và giảm mạnh sau 6.5M vì vị trí hố cố định. Ngược lại, \textbf{Spiny (9/23)} và \textbf{cây ăn thịt (3/23)} phụ thuộc thời điểm do NOOP ngẫu nhiên đầu lượt; cây ăn thịt ở $x=1641$ là nguyên nhân chết duy nhất của 9.5M và 10M (cùng lượt 11, 25 bước NOOP).
+    \item \textbf{Màn 4-2}: R06 thất bại do \emph{reward hacking} (đứng cày điểm tại $x=1234$); R07 trước 2.3M đứng trên nóc ống cuối ($x=3010$) thay vì chui vào miệng ống bên trái, và khắc phục hoàn toàn từ 4.5M.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\IfFileExists{figures/6-1-x-hist.png}{\includegraphics[width=0.47\linewidth]{figures/6-1-x-hist.png}}{\fbox{\parbox{0.44\linewidth}{\centering\vspace{0.7cm}[Chèn \texttt{6-1-x-hist.png}]\vspace{0.7cm}}}}
+\hfill
+\IfFileExists{figures/6-1-deaths-hist.png}{\includegraphics[width=0.47\linewidth]{figures/6-1-deaths-hist.png}}{\fbox{\parbox{0.44\linewidth}{\centering\vspace{0.7cm}[Chèn \texttt{6-1-deaths-hist.png}]\vspace{0.7cm}}}}
+\caption{Phân bố vị trí $x$ cuối lượt (trái) và 23 vị trí chết gộp trên màn 6-1 (phải).}
+\end{figure}
+
+% ==============================================================================
+\section{Phân công}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Đóng góp của các thành viên trong nhóm}
+\begin{tabular}{clll}
+\toprule
+\textbf{Vai trò} & \textbf{Thành viên} & \textbf{Phần mã nguồn \& thí nghiệm} & \textbf{Phần báo cáo \& nộp bài} \\
+\midrule
+A & Đạt & \begin{tabular}[t]{@{}l@{}}Cài \texttt{wrappers.py}, wrapper mẹo;\\chạy R02 (1-1), chạy thử R04 (3-1);\\viết công cụ đóng gói \texttt{package.py}\end{tabular} & \begin{tabular}[t]{@{}l@{}}Mục 1 (wrappers), Mục 5, Mục 6;\\ghép báo cáo PDF;\\đóng gói \& kiểm tra \texttt{nhom-<số>.zip}\end{tabular} \\
+B & \texttt{<Tên B>} & \begin{tabular}[t]{@{}l@{}}Cài \texttt{model.py}, khóa \texttt{init\_from};\\chạy R01 (1-1), R05 (6-1);\\đánh giá 20 lượt, phân tích 6-1 \& 4-2\end{tabular} & \begin{tabular}[t]{@{}l@{}}Mục 1 (mạng), Mục 2 (thiết lập),\\Mục 3 (đường cong học)\end{tabular} \\
+C & \texttt{<Tên C>} & \begin{tabular}[t]{@{}l@{}}Cài \texttt{ppo.py} (GAE, PPO loss);\\viết \texttt{plot.py}; chạy thử R03 (2-1);\\thí nghiệm $\gamma$, chạy R06--R07 (4-2)\end{tabular} & \begin{tabular}[t]{@{}l@{}}Mục 1 (PPO), Mục 4\\(thí nghiệm so sánh $\gamma$);\\ghép slide trình chiếu\end{tabular} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
