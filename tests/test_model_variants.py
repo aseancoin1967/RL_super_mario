@@ -52,6 +52,7 @@ VARIANTS = [
     dict(shared=False),
     dict(arch="impala"), dict(arch="mlp"),
     dict(layer_norm=True), dict(activation="gelu"), dict(activation="tanh"), dict(activation="silu"),
+    dict(activation="leaky_relu"),
     dict(policy_gain=1.0),
     dict(crop_hud=12), dict(frame_diff=True),
     dict(coord_conv=True),
