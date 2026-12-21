@@ -206,16 +206,18 @@ Cách kết luận (ghi trước): như B16. Phép thử hoán vị một phía,
 
 **Chạy lại:** script `scripts/chan_doan.py`. Chạy từ thư mục repo (cần có `runs/1-1/thu-B*-s*`, và bản gốc của C ở `runs/1-1/exp-gamma09-s1`, `-s2`): `python scripts/chan_doan.py --phan 1 2 3 4`. Kết quả nằm trong `runs/chan-doan/phan1.csv` đến `phan4.csv`; phần 3 có thêm `phan3-tong-hop.csv` (3 lô, seed 7, 8, 9). Đo riêng vài mã: `--ma E02 B8s2 B14s2 --hau-to=_seed2` (kết quả seed 2 ở `phan1_seed2.csv`, `phan2_seed2.csv`). Trên Windows, nếu gặp lỗi `charmap codec` khi in tiếng Việt thì đặt `PYTHONUTF8=1`. Biểu đồ chấm ở slide: `python scripts/ve_bieu_do_cham.py docs/hinh/bieu-do-cham-phan-B.png`.
 
-## Phần của C: thuật toán PPO (12 lần chạy)
+## Phần của C: thuật toán PPO (12 cấu hình, 14 lần chạy)
 
-C1–C12 học từ đầu ở 1-1 với seed 1 và cùng mạng Nature-84 (1.688.232 tham số). Hai mốc ghi số bước đầu tiên mà `flag_rate` khi học đạt 50% và 90%. Cột **20 lượt** ghi số lần chạm cờ khi chấm riêng checkpoint bước 3.002.368 với seed 2026. Cột **SPS** lấy số bước/giây ở dòng cuối của `progress.csv`. Các bảng M1–M4 bên dưới dùng cùng cách tính.
+C1–C12 học từ đầu ở 1-1 với seed 1 và cùng mạng Nature-84 (1.688.232 tham số). Nhóm chạy lại C3 và C4 từ đầu với seed 2 vì cả hai vượt ngưỡng phân biệt ở seed 1. Hai mốc ghi số bước đầu tiên mà `flag_rate` khi học đạt 50% và 90%. Cột **20 lượt** ghi số lần chạm cờ khi chấm riêng checkpoint bước 3.002.368 với seed 2026. Cột **SPS** lấy số bước/giây ở dòng cuối của `progress.csv`. Các bảng M1–M4 bên dưới dùng cùng cách tính.
 
 | Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (C ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt | SPS |
 |---|---|---|---|---:|---:|---:|---:|
 | C1 | `algo.clip_coef=0.1` | vì sao cắt 0,2? | Thu hẹp ngưỡng cắt xuống 0,1 sẽ làm mốc 0,5 đến muộn hơn vì PPO ngừng khuyến khích tăng xác suất của hành động có lợi sớm hơn. | 753.664 | 1.343.488 | 19/20 | 622,4 |
 | C2 | `algo.clip_coef=0.3` | (như trên) | Nới ngưỡng cắt lên 0,3 sẽ giúp đạt mốc 0,5 sớm hơn vì PPO có thể tăng xác suất của các pha nhảy thành công nhiều hơn trong mỗi vòng học. | 565.248 | 1.253.376 | 20/20 | 621,8 |
-| C3 | `algo.ent_coef=0.0` | bỏ thưởng khám phá thì sao? | Bỏ thưởng entropy sẽ làm mốc 0,9 đến muộn hơn vì tác tử dễ lặp lại cách chạy đã có thưởng và ít thử thời điểm nhảy mới khi gặp hố. | 425.984 | 729.088 | 20/20 | 630,9 |
-| C4 | `algo.ent_coef=0.05` | khám phá nhiều hơn thì sao? | Tăng thưởng entropy lên 0,05 sẽ làm mốc 0,9 đến muộn hơn vì tác tử vẫn hay thử hành động khác ngay cả khi đã học được cách nhảy đúng. | 1.425.408 | 2.498.560 | 18/20 | 605,2 |
+| C3 (seed 1) | `algo.ent_coef=0.0` | Bỏ thưởng khám phá thì sao? | Bỏ thưởng entropy sẽ làm mốc 0,9 đến muộn hơn vì tác tử dễ lặp lại cách chạy đã có thưởng và ít thử thời điểm nhảy mới khi gặp hố. | 425.984 | 729.088 | 20/20 | 630,9 |
+| C3 (seed 2) | `algo.ent_coef=0.0` | C3 có tiếp tục đạt 90% sớm hơn bản gốc? | Lặp lại C3, đối chiếu với E02. | 425.984 | 700.416 | 19/20 | 616,9 |
+| C4 (seed 1) | `algo.ent_coef=0.05` | Khám phá nhiều hơn thì sao? | Tăng thưởng entropy lên 0,05 sẽ làm mốc 0,9 đến muộn hơn vì tác tử vẫn hay thử hành động khác ngay cả khi đã học được cách nhảy đúng. | 1.425.408 | 2.498.560 | 18/20 | 605,2 |
+| C4 (seed 2) | `algo.ent_coef=0.05` | C4 có tiếp tục đạt 90% muộn hơn bản gốc? | Lặp lại C4, đối chiếu với E02. | 1.601.536 | 2.998.272 | 17/20 | 606,6 |
 | C5 | `algo.vf_coef=0.5` | vì sao hệ số critic 0,25? | Tăng hệ số critic lên 0,5 sẽ làm mốc 0,5 đến muộn hơn vì các lớp dùng chung chịu ảnh hưởng mạnh hơn từ sai số dự đoán giá trị, nhất là đầu quá trình học. | 684.032 | 1.261.568 | 20/20 | 565,4 |
 | C6 | `algo.update_epochs=8` | 8 epoch (gốc 4): học lại dữ liệu nhiều lần hơn có lợi không? | Tăng từ 4 lên 8 epoch sẽ giúp đạt mốc 0,5 sau ít bước môi trường hơn vì tác tử học lại mỗi pha vượt chướng ngại thành công nhiều lần hơn. | 491.520 | 1.413.120 | 19/20 | 142,4 |
 | C7 | `algo.num_minibatches=4` | lô 1024 mẫu (gốc 512): lô to hơn thì sao? (số lần cập nhật mỗi vòng cũng giảm từ 32 xuống 16) | Tăng kích thước lô lên 1.024 mẫu sẽ làm mốc 0,5 đến muộn hơn vì mỗi vòng học chỉ còn 16 lần cập nhật trọng số thay vì 32. | 921.600 | 1.540.096 | 20/20 | 586,7 |
@@ -225,7 +227,20 @@ C1–C12 học từ đầu ở 1-1 với seed 1 và cùng mạng Nature-84 (1.68
 | C11 | `algo.clip_vloss=true` | bật cắt mất mát critic (đã cài trong `ppo.py` nhưng mặc định tắt): có giúp ổn định hơn không? | Bật cắt giá trị sẽ làm mốc 0,5 đến muộn hơn vì khi dự đoán ban đầu lệch xa mục tiêu, hàm mất mát ít khuyến khích critic sửa sai quá 0,2 trong một vòng học. | 512.000 | 1.196.032 | 19/20 | 152,6 |
 | C12 | `env.normalize_reward=false` | bỏ chuẩn hóa phần thưởng động lúc học ảnh hưởng thế nào tới thang đo và `value_loss` của critic? | Bỏ chuẩn hóa thưởng sẽ làm mốc 0,5 đến muộn hơn vì dự kiến giá trị mục tiêu có biên độ lớn hơn, khiến `value_loss` tăng và critic chi phối cập nhật các lớp dùng chung. | 729.088 | 1.212.416 | 20/20 | 618,2 |
 
-**Kết quả theo luật 5.** Hai biến thể thay hệ số entropy vượt ngưỡng phân biệt. C3 bỏ thưởng entropy và đạt 90% sau 729.088 bước, sớm hơn dự đoán. C4 tăng hệ số lên 0,05 và cần 2.498.560 bước, muộn hơn như dự đoán. C4 vẫn thắng 18/20 nên chưa thuộc nhóm sụp cuối. Mười biến thể còn lại chưa phân biệt được với bản gốc sau một seed.
+### Ảnh hưởng của thưởng entropy trên màn 1-1
+
+**Ở cả hai seed, C3 đạt tỉ lệ chạm cờ 90% sớm nhất, tiếp theo là bản gốc rồi đến C4.** Bảng dưới so sánh trung bình số bước của cùng hai seed huấn luyện. Cột cuối ghi riêng kết quả chấm 20 lượt của từng seed.
+
+| Cấu hình | Hệ số entropy | Số bước trung bình đến 90% | So với E01/E02 | Thắng cuối (seed 1 / seed 2) |
+|---|---:|---:|---:|---:|
+| C3 | 0 | 714.752 | Giảm 46,22% | 20/20 và 19/20 |
+| Bản gốc (E01, E02) | 0,01 | 1.329.152 | Mốc đối chiếu | 20/20 và 20/20 |
+| C4 | 0,05 | 2.748.416 | Tăng 106,78% | 18/20 và 17/20 |
+
+- **C3 trái với giả thuyết ban đầu.** Khi bỏ thưởng entropy, cả hai seed đều đạt 90% trước 950.000 bước. C3 tiết kiệm bước học nhưng chưa cho thấy lợi thế về tỉ lệ thắng cuối so với bản gốc.
+- **C4 đúng với giả thuyết ban đầu.** Cả hai seed đều cần hơn 1.710.000 bước để đạt 90%. Seed 2 chỉ đạt mốc này ở lần cập nhật áp chót và thắng 17/20 khi chấm cuối. Theo luật 5, C4 thuộc nhóm học chậm. Kết quả này chưa cho thấy tác tử từng chơi tốt rồi sụp về cuối.
+
+Hai seed cho cùng chiều kết quả trên 1-1. Chưa đủ dữ liệu để kết luận hệ số 0 là tối ưu trên các màn khác. Mười cấu hình C còn lại chưa phân biệt được với bản gốc sau một seed.
 
 **Máy chạy.** C6 và C11 chạy trên Kaggle (Xeon 2 GHz, 4 vCPU, Tesla T4, 1 luồng Torch). C9 và C12 bắt đầu trên Kaggle rồi tiếp tục từ bước 2.502.656 trên laptop. Cả hai đã đạt mốc 0,9 trước khi chuyển máy, còn SPS trong bảng chỉ phản ánh đoạn chạy tiếp. Các mã còn lại chạy trọn trên laptop (Ryzen 7 7840HS, RTX 3050 Laptop 6 GB, 4 luồng Torch).
 
