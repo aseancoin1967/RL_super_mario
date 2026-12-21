@@ -2,8 +2,8 @@
 
 Nguồn số liệu: `docs/THU_NGHIEM_MANG.md` (bảng B và mục "Chẩn đoán cơ chế"). Mọi số dưới đây lấy từ đó.
 Thước đo: số bước huấn luyện để flag_rate khi học đạt 0,9 ("mốc 0,9"); chấm 20 lượt bằng `evaluate.py`.
-Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,249M, E02 (seed 2) 1,409M, E03 (seed 3, chạy 2026-12-21) 0,934M.
-"Khác rõ" theo luật 5 của nhóm: mốc 0,9 < 0,95M hoặc > 1,71M, hoặc chấm < 18/20. Ngưỡng này đặt theo E01, E02; E03 cho thấy nó quá chặt (chính bản gốc seed 3 cũng "khác rõ"), nên kết luận chính dưới đây dùng phép thử hoán vị trên 3 seed.
+Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,249M, E02 (seed 2) 1,409M, E05 (seed 3, chạy 2026-12-21) 0,934M.
+"Khác rõ" theo luật 5 của nhóm: mốc 0,9 < 0,95M hoặc > 1,71M, hoặc chấm < 18/20. Ngưỡng này đặt theo E01, E02; E05 cho thấy nó quá chặt (chính bản gốc seed 3 cũng "khác rõ"), nên kết luận chính dưới đây dùng phép thử hoán vị trên 3 seed.
 
 ---
 
@@ -11,7 +11,7 @@ Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,24
 
 **Tiêu đề:** Mắt của agent: thử 15 biến thể, mỗi lần đổi 1 thứ, ghi dự đoán trước khi chạy
 
-**Hình:** `docs/hinh/bieu-do-cham-phan-B.png` (biểu đồ chấm mốc 0,9; dải xám 0,95–1,71M là "không khác rõ"; 3 vạch đứt là E01, E02, E03; xanh dương là seed 1, cam là seed 2, xanh lục là seed 3). Vẽ lại: `python scripts/ve_bieu_do_cham.py docs/hinh/bieu-do-cham-phan-B.png`.
+**Hình:** `docs/hinh/bieu-do-cham-phan-B.png` (biểu đồ chấm mốc 0,9; dải xám 0,95–1,71M là "không khác rõ"; 3 vạch đứt là E01, E02, E05; xanh dương là seed 1, cam là seed 2, xanh lục là seed 3). Vẽ lại: `python scripts/ve_bieu_do_cham.py docs/hinh/bieu-do-cham-phan-B.png`.
 
 ![Mốc 0,9 phần B](hinh/bieu-do-cham-phan-B.png)
 
@@ -20,7 +20,7 @@ Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,24
 | Bỏ tích chập | B6: MLP (14,5 triệu tham số, gấp 8,6 lần) | không đạt trong 3M, **0/20** | Tích chập là bắt buộc. Nhiều tham số hơn mà không có tích chập thì vẫn thua |
 | Sâu hơn, có khối dư | B5: IMPALA-CNN | s1 0,836M / s2 0,692M / s3 0,688M, cả 3 đều 20/20 | **Nhanh hơn cả 3 seed bản gốc, p = 0,05** (phép thử hoán vị, 3 so với 3): trung bình cần khoảng **62% số bước** |
 | | B11 (rộng gấp 2), B12 (gain khối dư 0,2) | B11 s1 0,696M / s2 0,823M; B12 0,795M (1 seed) | Không hơn B5: B11 sớm hơn ở seed 1, muộn hơn ở seed 2. Bản hẹp 16-32-32 đã đủ cho 1-1 |
-| Hàm kích hoạt | B8 GELU, B14 SiLU | GELU 0,815 / 1,196 / 0,840M; SiLU 0,766 / 1,024 / 0,844M | Seed 3 cả hai sớm hơn E03 (đúng dự đoán) nhưng chỉ 0,09M. Mỗi mã p = 0,10: **có xu hướng**, chưa chứng minh được |
+| Hàm kích hoạt | B8 GELU, B14 SiLU | GELU 0,815 / 1,196 / 0,840M; SiLU 0,766 / 1,024 / 0,844M | Seed 3 cả hai sớm hơn E05 (đúng dự đoán) nhưng chỉ 0,09M. Mỗi mã p = 0,10: **có xu hướng**, chưa chứng minh được |
 | | B15 LeakyReLU | 1,503M (1 seed) | Dự đoán "nhanh như SiLU" **sai** (xem slide 2) |
 | Lớp ẩn | B1 128, B2 256, B3 1024 | 1,458 / 1,569 / 0,954M | Không khác rõ: **512 không phải con số đặc biệt**, chỉ là đủ dùng (giữ theo Nature-DQN) |
 | 1 mạng hay 2 | B4: 2 thân riêng | s1 0,905M / s2 1,094M | Dự đoán "chậm hơn" **sai**: không chậm hơn |
@@ -28,8 +28,8 @@ Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,24
 
 **3 ý để nói:**
 1. Thứ quyết định là **cấu trúc** (tích chập, khối dư), không phải **kích cỡ** (số nút, số tham số).
-2. **Chọn IMPALA**: là thay đổi duy nhất thắng cả 3 seed bản gốc. Nhóm đem IMPALA sang các màn khó ở phần thí nghiệm của C (M4 trên 6-1, M5 trên 4-2): _(điền kết quả M4/M5 khi C có)_. Bản nộp R07 (Nature-CNN) đã đạt 1,00 ở cả 3 màn; có đổi bản nộp hay không do A quyết khi đóng gói.
-3. Có 4 dự đoán ghi trước bị sai (B4, B9, B15, E03). Nhóm giữ nguyên các dự đoán đó trong bảng, không sửa lại cho khớp kết quả. E03 sai là bài học lớn nhất: bản gốc seed 3 nhanh hơn hẳn 2 seed đầu, nên mọi kết luận "nhanh hơn" chỉ dựa vào 2 seed bản gốc đều phải hạ xuống. Chỉ IMPALA vẫn đứng vững.
+2. **Chọn IMPALA**: là thay đổi duy nhất thắng cả 3 seed bản gốc ở 1-1. Đem sang màn khó (phần Vòng 2 của C, tổ hợp M2 có IMPALA-Large): ở 6-1 (M4, 1 seed) M2 chỉ cần ít hơn Nature **7% số bước** (0,692M so với 0,745M) và chậm hơn 16 phút, tức **gần ngang**; ở 4-2 (M5): _(điền khi C có)_. Nói đúng mức: "IMPALA chắc chắn nhanh hơn ở 1-1; ở màn khó lợi thế nhỏ đi, mới 1 seed". Bản nộp R01/R05/R07 (Nature-CNN) đã đạt 1,00 ở cả 3 màn; có đổi bản nộp hay không do A quyết khi đóng gói.
+3. Có 4 dự đoán ghi trước bị sai (B4, B9, B15, E05). Nhóm giữ nguyên các dự đoán đó trong bảng, không sửa lại cho khớp kết quả. E05 sai là bài học lớn nhất: bản gốc seed 3 nhanh hơn hẳn 2 seed đầu, nên mọi kết luận "nhanh hơn" chỉ dựa vào 2 seed bản gốc đều phải hạ xuống. Chỉ IMPALA vẫn đứng vững.
 
 ---
 
@@ -53,7 +53,7 @@ Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,24
 **Bài học thống kê (câu chốt):** 2 seed mỗi bên thì p nhỏ nhất của phép thử hoán vị chỉ là **1/6 ≈ 0,17**, nghĩa là **không bao giờ chứng minh được ở mức 0,05**. Vì vậy nhóm chạy thêm seed 3 (ghi dự đoán trước khi chạy) và kết quả đổi hẳn bức tranh:
 - Bản gốc seed 3 đạt 0,934M, nhanh hơn E01, E02 tới 0,3–0,5M. Hai seed đầu là 2 seed chậm.
 - IMPALA vẫn thắng cả 3 seed: **p = 0,05**.
-- SiLU, GELU: seed 2 chậm hơn E03, mỗi mã **p = 0,10**. Trước seed 3, gộp lại trông như p = 0,036; sau seed 3 thì chỉ còn là "xu hướng".
+- SiLU, GELU: seed 2 chậm hơn E05, mỗi mã **p = 0,10**. Trước seed 3, gộp lại trông như p = 0,036; sau seed 3 thì chỉ còn là "xu hướng".
 
 ---
 
@@ -65,5 +65,5 @@ Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,24
 - **p = 0,05 nghĩa là gì?** Nếu IMPALA không có tác dụng gì thì 6 lần chạy hoán đổi cho nhau được, và chỉ có 1 trong 20 cách xếp mà cả 3 lần IMPALA đều nhanh hơn cả 3 lần bản gốc. Đó là mức nhỏ nhất có thể có với 3 seed mỗi bên.
 - **Vì sao 1 mạng chung?** Rẻ hơn gấp đôi. B4 (2 thân) không chậm hơn, nhưng cũng chỉ nhanh hơn rõ ở 1 seed.
 - **Vì sao gain đầu policy 0,01?** Để chính sách ban đầu gần đều trên 7 nút. Gain 1,0 (B9) vẫn đạt mốc nhưng kém ổn định về sau.
-- **Vì sao chỉ 3 seed?** Seed 3 của 5 mã (E03, B5, B8, B14 và B11 seed 2) chạy song song trên 1 máy vast.ai (88 vCPU, RTX 3060) trong khoảng 3 giờ. 3 seed mỗi bên là mức tối thiểu để phép thử đạt được 0,05; nhóm báo đúng p tính được, không gộp lại cho đẹp.
+- **Vì sao chỉ 3 seed?** Seed 3 của 5 mã (E05, B5, B8, B14 và B11 seed 2) chạy song song trên 1 máy vast.ai (88 vCPU, RTX 3060) trong khoảng 3 giờ. 3 seed mỗi bên là mức tối thiểu để phép thử đạt được 0,05; nhóm báo đúng p tính được, không gộp lại cho đẹp.
 - Mọi so sánh SiLU/GELU/LeakyReLU với E01 là **có cặp**: `train.py` gọi `torch.manual_seed(seed)` trước khi tạo mạng, nên cùng seed thì cùng trọng số khởi tạo (đã kiểm tra bằng `torch.equal`).

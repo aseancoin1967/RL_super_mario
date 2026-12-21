@@ -17,7 +17,7 @@ TXT, TXT2, GRID, BAND = "#191919", "#666666", "#e6e6e6", "#efefef"
 # (nhãn, nhóm, mốc 0,9 seed 1, seed 2, seed 3); None = không chạy seed đó
 # Số tính bằng triệu bước.
 HANG = [
-    ("Bản gốc (E01–E03)", "gốc", 1.249, 1.409, 0.934),
+    ("Bản gốc (E01, E02, E05)", "gốc", 1.249, 1.409, 0.934),
     ("B5  IMPALA-CNN", "sâu", 0.836, 0.692, 0.688),
     ("B11 IMPALA rộng gấp 2", "sâu", 0.696, 0.823, None),
     ("B12 IMPALA, gain khối dư 0,2", "sâu", 0.795, None),
@@ -35,7 +35,7 @@ HANG = [
     ("B6  MLP (bỏ tích chập)", "mlp", None, None, None),
 ]
 XMAX = 2.15
-GOC = ((0.934, "E03"), (1.249, "E01"), (1.409, "E02"))
+GOC = ((0.934, "E05"), (1.249, "E01"), (1.409, "E02"))
 
 
 def main(out):
@@ -88,7 +88,7 @@ def main(out):
     for s in ax.spines.values():
         s.set_visible(False)
 
-    # nhãn E01–E03 ở trên cùng
+    # nhãn E01, E02, E05 ở trên cùng
     for x, ten in GOC:
         ax.text(x, y[0] - 0.42, ten, ha="center", va="center", color=TXT2, fontsize=8.5, zorder=5,
                 bbox=dict(facecolor=BAND, edgecolor="none", pad=1))
