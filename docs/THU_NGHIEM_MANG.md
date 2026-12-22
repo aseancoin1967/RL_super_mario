@@ -380,6 +380,47 @@ Mỗi ô ghi số lượt chạm cờ trong 20 lượt chấm riêng với seed 
 
 Khi huấn luyện, M6 đạt mốc 50% sớm hơn M5-M2 155.648 bước và lần đầu chạm 90% ở bước 1.982.464. M5-M2 đạt cao nhất 84% trong 4,5 triệu bước. M6 chạy trên Ryzen 7 7840HS và RTX 3050 Laptop 6 GB, mất khoảng 6 giờ 06 phút để học và 20 phút để chấm. Hai phép chạy dùng máy khác nhau và chỉ có một seed huấn luyện cho mỗi mức LR. Kết quả mô tả độ ổn định qua các checkpoint trong lần thử này. Cần lặp lại qua nhiều seed để đánh giá độ ổn định giữa các lần chạy.
 
+### K3 và K3e — Ảnh hưởng của thưởng entropy trên 6-1 và 4-2
+
+**Câu hỏi.** Bỏ thưởng entropy có giúp học nhanh hơn trên 6-1 và liệu lợi thế đó có giữ được khi chuyển sang 4-2?
+
+K3 và K3e cùng dùng ảnh 84×84, IMPALA, SiLU, `frame_diff=true` và LR ban đầu 0,00025. K3 đặt `ent_coef=0`, K3e đặt `ent_coef=0.01` trên cả hai màn. Mỗi cấu hình học từ đầu trên 6-1 với seed 1, rồi dùng checkpoint riêng ở bước 3.002.368 để học thêm 4.501.504 bước trên 4-2 với cùng trọng số thưởng `[1, 1, 2, 0, 0]`. Mốc 50% và 90% lấy từ `flag_rate` khi huấn luyện. Điểm đánh giá đếm số lượt thắng trong 20 lượt với seed đánh giá 2026.
+
+#### Màn 6-1
+
+| Cấu hình | Seed | Bước đạt 50% | Bước đạt 90% | Đánh giá cuối |
+|---|---:|---:|---:|---:|
+| M4-M2 | 1 | 405.504 | 692.224 | 20/20 |
+| M4-M2 | 2 | 462.848 | 868.352 | 20/20 |
+| K3 | 1 | **225.280** | **516.096** | 20/20 |
+| K3e | 1 | 327.680 | 704.512 | 20/20 |
+
+**K3 đạt cả hai mốc sớm nhất trên 6-1.** Để đạt 90%, K3 cần ít hơn 25,4% số bước so với M2 seed 1 và ít hơn 26,7% so với K3e. K3e đạt 50% trước M2 seed 1 nhưng đạt 90% muộn hơn 12.288 bước. Cả bốn lần chạy đều thắng 20/20 khi chấm cuối. K3 và K3e cùng có trung vị 248 bước để về đích. M6 dùng lại checkpoint M4-M2 seed 1 nên không có lần huấn luyện 6-1 riêng.
+
+#### Màn 4-2
+
+Số lượt thắng trên 20 lượt ở từng checkpoint, chỉ tính bước học thêm trên 4-2. M5-M2 giữ LR ban đầu 0,00025, còn M6 giảm xuống 0,0001.
+
+| Cấu hình | 0,5M | 1M | 1,5M | 2M | 2,5M | 3M | 3,5M | 4M | 4,5M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M5-M2 | 0 | 0 | 3 | 10 | 15 | 7 | 12 | 11 | 15 |
+| M6 | 0 | 0 | 8 | **17** | **17** | **17** | **18** | **18** | **18** |
+| K3 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| K3e | 0 | **1** | **10** | 1 | 10 | 9 | 13 | 14 | 15 |
+
+| Cấu hình | Bước đạt 50% | Bước đạt 90% | KL trung bình 122 cập nhật cuối | Mức giảm lớn nhất giữa hai lần chấm liên tiếp |
+|---|---:|---:|---:|---:|
+| M5-M2 | 1.708.032 | > 4,5M | 0,0313 | 8 lượt |
+| M6 | 1.552.384 | **1.982.464** | **0,0117** | **0 lượt** |
+| K3 | > 4,5M | > 4,5M | 0,0985 | 7 lượt |
+| K3e | **1.282.048** | > 4,5M | 0,0433 | 9 lượt |
+
+**K3 mất lợi thế khi chuyển sang 4-2.** Sau khi thắng 7/20 ở 2M, K3 đạt 0/20 trong cả năm lần chấm còn lại. Tại 3,5M, cả 20 lượt đều kết thúc ở `x = 1234`. Đến 4,5M, K3 vẫn có 16/20 lượt dừng tại đó và không lượt nào vượt qua vị trí này. K3e không có lượt nào dừng đúng tại đây ở lần chấm cuối. Vị trí trung bình cuối lượt đạt 3.061,3 với K3e và 1.188,15 với K3.
+
+**K3e học sớm nhất, M6 giữ kết quả tốt nhất trên 4-2.** K3e đạt mốc 50% trước M6 270.336 bước nhưng tụt từ 10/20 ở 1,5M xuống 1/20 ở 2M. K3e phục hồi lên 15/20 ở 4,5M, ngang M5-M2. Trong bốn cấu hình, chỉ M6 vượt ngưỡng 16/20 ở lần chấm cuối, với 18/20 và điểm không giảm qua chín checkpoint.
+
+**Kết luận cho seed 1.** Kết quả phù hợp với giả thuyết bỏ thưởng entropy giúp học nhanh trên 6-1, còn duy trì thưởng entropy giúp giảm nguy cơ mắc kẹt trên 4-2. K3 và K3e đã dùng hệ số entropy khác nhau từ 6-1 nên hai checkpoint nguồn cũng khác nhau. Chưa thể tách riêng tác động của thưởng entropy trong giai đoạn học 4-2. So sánh với M2 và M6 còn khác cả đầu vào và kiến trúc. Bằng chứng trực tiếp cho tác động của LR đến từ cặp M5-M2 và M6 dùng chung checkpoint nguồn.
+
 ## Sau vòng 1
 
 - Biến thể nào **khác rõ** (theo luật 5), hoặc cần cho câu trả lời trong slide: người phụ trách chạy thêm seed 2 (và seed 3 nếu kịp) để kết luận chắc.
