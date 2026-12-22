@@ -26,11 +26,11 @@ Gửi A ghép vào cuối bài. Nguồn số liệu: `docs/THU_NGHIEM_MANG.md` (
 | Bỏ NOOP ngẫu nhiên lúc học (A14) | 15/20 khi chấm | Học vẹt một kịch bản |
 | Entropy 0,05 (C4) | 2,50M bước | Khám phá quá nhiều |
 
-**3. Hai cải tiến chứng minh được ở 1-1: IMPALA-CNN và tổ hợp K3 trên nền IMPALA.** IMPALA nhanh hơn cả 3 seed bản gốc, p = 0,05, cần khoảng 62% số bước. Có xu hướng nhưng chưa chứng minh: SiLU/GELU (3 seed, p = 0,10), frame_diff (A11, 0,741M), bỏ entropy (C3, 0,729M), mỗi cái 1 seed. Ghép lên IMPALA: B16 (+SiLU) sớm hơn IMPALA ở cả 3 seed theo cặp nhưng p = 0,20, chỉ là xu hướng; K3 (+SiLU +frame_diff +bỏ entropy) nhanh hơn cả 3 seed IMPALA, p = 0,05, trung bình 0,493M, bằng 41% số bước bản gốc. K3 là tổ hợp nên không tách được thứ nào góp bao nhiêu, và mới đo ở 1-1. Ở 6-1, tổ hợp M2 (có IMPALA) chỉ hơn Nature 7% số bước, 1 seed; 4-2 (M5): _(điền)_.
+**3. Hai cải tiến chứng minh được ở 1-1: IMPALA-CNN và tổ hợp K3 trên nền IMPALA.** IMPALA nhanh hơn cả 3 seed bản gốc, p = 0,05, cần khoảng 62% số bước. Có xu hướng nhưng chưa chứng minh: SiLU/GELU (3 seed, p = 0,10), frame_diff (A11, 0,741M), bỏ entropy (C3, 0,729M), mỗi cái 1 seed. Ghép lên IMPALA: B16 (+SiLU) sớm hơn IMPALA ở cả 3 seed theo cặp nhưng p = 0,20, chỉ là xu hướng; K3 (+SiLU +frame_diff +bỏ entropy) nhanh hơn cả 3 seed IMPALA, p = 0,05, trung bình 0,493M, bằng 41% số bước bản gốc. K3 là tổ hợp nên không tách được thứ nào góp bao nhiêu. **Ở màn khó (1 seed mỗi bản) lợi thế không giữ được:** ở 6-1 các bản nền IMPALA vẫn đạt mốc 0,9 sớm hơn Nature ở seed 1 (B16, K3 0,516M; K3e 0,705M; M2 0,692M so với 0,745M), nhưng M2 seed 2 lại chậm hơn Nature seed 2 (0,868M so với 0,655M). Ở 4-2, tại 4,5M: Nature 16/20, M2 15/20, K3e 15/20, B16 và K3 0/20. Chỉ M6 (M2 với tốc độ học 0,0001) đạt 18/20.
 
 **4. Bài học phương pháp.** Ba seed bản gốc lệch nhau 0,48M. Một seed có thể đánh lừa (B10: seed 1 trông chậm rõ, seed 2 bình thường). Với 2 seed mỗi bên, p không thể xuống dưới 0,17. Nhóm giữ nguyên các dự đoán sai trong bảng và chỉ chạy đúng số seed đã định trước.
 
-**Câu chốt:** "Phần lớn thay đổi không hơn cấu hình gốc, nên cấu hình gốc được giữ có căn cứ; những thứ phá việc học đều dự đoán và giải thích được; cải tiến chứng minh được ở 3 seed là IMPALA, và ghép thêm SiLU, frame_diff, bỏ entropy lên IMPALA (K3) thì còn nhanh hơn nữa."
+**Câu chốt:** "Phần lớn thay đổi không hơn cấu hình gốc, nên cấu hình gốc được giữ có căn cứ; những thứ phá việc học đều dự đoán và giải thích được; cải tiến chứng minh được ở 3 seed là IMPALA, và ghép thêm SiLU, frame_diff, bỏ entropy lên IMPALA (K3) thì còn nhanh hơn nữa ở 1-1; nhưng sang 4-2 thì lợi thế đó không còn."
 
 ---
 
@@ -38,4 +38,5 @@ Gửi A ghép vào cuối bài. Nguồn số liệu: `docs/THU_NGHIEM_MANG.md` (
 
 - "Khoảng 45" = A1–A16, B1–B15, C1–C12 (43 thay đổi lẻ) cộng các tổ hợp M1–M3, B16, K3. Nếu thầy hỏi con số chính xác: 43 thay đổi lẻ trên 1-1.
 - Các kết quả 1 seed (phần lớn bảng) chỉ là "chưa phân biệt được", không phải "chắc chắn không có tác dụng".
-- Mọi kết luận ở đây là cho màn 1-1; ở màn khó chỉ có M4/M5 (1 seed).
+- Kết luận p = 0,05 chỉ cho màn 1-1. Ở màn khó mỗi bản có 1 seed (M4 có 2), nên chỉ là thử một lần, không tính p.
+- M6 được chạy sau khi xem M5, có giả thuyết ghi trước nhưng là thí nghiệm thêm, ngoài kế hoạch ban đầu.
