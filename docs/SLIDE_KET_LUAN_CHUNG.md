@@ -26,11 +26,11 @@ Gửi A ghép vào cuối bài. Nguồn số liệu: `docs/THU_NGHIEM_MANG.md` (
 | Bỏ NOOP ngẫu nhiên lúc học (A14) | 15/20 khi chấm | Học vẹt một kịch bản |
 | Entropy 0,05 (C4) | 2,50M bước | Khám phá quá nhiều |
 
-**3. Một cải tiến chứng minh được: IMPALA-CNN.** Nhanh hơn cả 3 seed bản gốc, p = 0,05, cần khoảng 62% số bước. Có xu hướng nhưng chưa chứng minh: SiLU/GELU (3 seed, p = 0,10), frame_diff (A11, 0,741M), bỏ entropy (C3, 0,729M), mỗi cái 1 seed. Ghép lên IMPALA: B16 (+SiLU) _(điền)_, K3 (+SiLU +frame_diff +bỏ entropy) _(điền)_. Ở 6-1, tổ hợp M2 (có IMPALA) chỉ hơn Nature 7% số bước, 1 seed; 4-2 (M5): _(điền)_.
+**3. Hai cải tiến chứng minh được ở 1-1: IMPALA-CNN và tổ hợp K3 trên nền IMPALA.** IMPALA nhanh hơn cả 3 seed bản gốc, p = 0,05, cần khoảng 62% số bước. Có xu hướng nhưng chưa chứng minh: SiLU/GELU (3 seed, p = 0,10), frame_diff (A11, 0,741M), bỏ entropy (C3, 0,729M), mỗi cái 1 seed. Ghép lên IMPALA: B16 (+SiLU) sớm hơn IMPALA ở cả 3 seed theo cặp nhưng p = 0,20, chỉ là xu hướng; K3 (+SiLU +frame_diff +bỏ entropy) nhanh hơn cả 3 seed IMPALA, p = 0,05, trung bình 0,493M, bằng 41% số bước bản gốc. K3 là tổ hợp nên không tách được thứ nào góp bao nhiêu, và mới đo ở 1-1. Ở 6-1, tổ hợp M2 (có IMPALA) chỉ hơn Nature 7% số bước, 1 seed; 4-2 (M5): _(điền)_.
 
 **4. Bài học phương pháp.** Ba seed bản gốc lệch nhau 0,48M. Một seed có thể đánh lừa (B10: seed 1 trông chậm rõ, seed 2 bình thường). Với 2 seed mỗi bên, p không thể xuống dưới 0,17. Nhóm giữ nguyên các dự đoán sai trong bảng và chỉ chạy đúng số seed đã định trước.
 
-**Câu chốt:** "Phần lớn thay đổi không hơn cấu hình gốc, nên cấu hình gốc được giữ có căn cứ; những thứ phá việc học đều dự đoán và giải thích được; cải tiến duy nhất chứng minh được ở 3 seed là IMPALA."
+**Câu chốt:** "Phần lớn thay đổi không hơn cấu hình gốc, nên cấu hình gốc được giữ có căn cứ; những thứ phá việc học đều dự đoán và giải thích được; cải tiến chứng minh được ở 3 seed là IMPALA, và ghép thêm SiLU, frame_diff, bỏ entropy lên IMPALA (K3) thì còn nhanh hơn nữa."
 
 ---
 
