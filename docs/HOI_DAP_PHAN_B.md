@@ -64,7 +64,8 @@ Mỗi câu: câu hỏi thầy dễ hỏi → ý trả lời ngắn (nói đượ
 - Bản nộp được huấn luyện trước khi có thí nghiệm này và đã đạt flag_rate 1,00 ở cả 3 màn. IMPALA nhanh hơn về số bước học, không phải về điểm (điểm đã tối đa). Ở 6-1 tổ hợp có IMPALA chỉ hơn 7% số bước (1 seed).
 
 **15. Ghép IMPALA với SiLU thì sao?**
-- Đã thử: B16 (IMPALA + SiLU) và K3 (IMPALA + SiLU + frame_diff + bỏ entropy), 3 seed mỗi bản, dự đoán ghi trước. Kết quả: _(điền)_.
+- Đã thử: B16 (IMPALA + SiLU) và K3 (IMPALA + SiLU + frame_diff + bỏ entropy), 3 seed mỗi bản, dự đoán ghi trước. Kết quả: B16 sớm hơn IMPALA ở cả 3 seed theo cặp nhưng p = 0,20, chỉ là xu hướng. K3 nhanh hơn cả 3 seed IMPALA, **p = 0,05**, trung bình 0,493M (41% số bước mạng mẫu). Dự đoán "không khác rõ" cho K3 bị sai.
+- Nếu hỏi tiếp "vậy cái nào trong 3 thứ làm K3 nhanh": không tách được, vì K3 đổi 3 thứ cùng lúc. So với B16 thì K3 sớm hơn ở 2/3 seed (p = 0,10), tức frame_diff và bỏ entropy có xu hướng giúp. Bỏ entropy có thể hại ở màn khó, chưa thử.
 
 **16. Sao không dùng LSTM, ảnh màu, trọng số huấn luyện sẵn?**
 - LSTM: `train.py` làm phẳng và xáo trộn mẫu, không lưu trạng thái ẩn; `act(obs)` lúc chấm không biết khi nào hết lượt để xóa trí nhớ. Ảnh màu: chuyển xám nằm trong phần dùng chung với `evaluate.py`, đề cấm sửa. Trọng số sẵn: đề cấm trọng số ngoài nhóm.

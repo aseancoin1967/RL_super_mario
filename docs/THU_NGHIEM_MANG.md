@@ -188,9 +188,9 @@ Cách kết luận (ghi trước khi chạy):
 
 | Mã | Thư mục | Seed | Dự đoán (ghi trước) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
-| B16 s1 | `runs/1-1/thu-B16-s1` | 1 | **Không khác rõ B5**: chênh với B5 cùng seed dưới 0,16M. Lý do: SiLU giúp mạng Nature vì cứu bộ lọc conv1 bị chết; IMPALA có max-pool và khối dư nên có thể không có nhiều bộ lọc chết để cứu, và lợi ích của hai thay đổi không cộng dồn. Vẫn < 0,95M so với bản gốc. 20 lượt ≥ 18/20. | | | |
-| B16 s2 | `runs/1-1/thu-B16-s2` | 2 | (như trên) | | | |
-| B16 s3 | `runs/1-1/thu-B16-s3` | 3 | (như trên) | | | |
+| B16 s1 | `runs/1-1/thu-B16-s1` | 1 | **Không khác rõ B5**: chênh với B5 cùng seed dưới 0,16M. Lý do: SiLU giúp mạng Nature vì cứu bộ lọc conv1 bị chết; IMPALA có max-pool và khối dư nên có thể không có nhiều bộ lọc chết để cứu, và lợi ích của hai thay đổi không cộng dồn. Vẫn < 0,95M so với bản gốc. 20 lượt ≥ 18/20. | 0,381M | 0,750M | 20/20. **Dự đoán đúng**: sớm hơn B5 s1 (0,836M) 0,086M, dưới 0,16M. 315 sps; vast.ai #66771259, 6 lần chạy song song |
+| B16 s2 | `runs/1-1/thu-B16-s2` | 2 | (như trên) | 0,307M | 0,520M | 20/20. **Dự đoán sai sát**: sớm hơn B5 s2 (0,692M) 0,172M, vượt ngưỡng 0,16M một chút. 215 sps |
+| B16 s3 | `runs/1-1/thu-B16-s3` | 3 | (như trên) | 0,365M | 0,586M | 20/20. **Dự đoán đúng**: sớm hơn B5 s3 (0,688M) 0,102M, dưới 0,16M. 214 sps |
 
 Cách kết luận (ghi trước): phép thử hoán vị một phía, tổng hạng, 3 seed B16 so với 3 seed B5 (0,836M; 0,692M; 0,688M). Chỉ gọi "IMPALA + SiLU tốt hơn IMPALA" khi p = 0,05 (cả 3 seed B16 sớm hơn cả 3 seed B5, tức đều < 0,688M). Kèm so có cặp từng seed. Chỉ chạy 3 seed, không chạy thêm dù kết quả thế nào. Bản nộp không đổi trong mọi trường hợp.
 
@@ -198,11 +198,26 @@ Cách kết luận (ghi trước): phép thử hoán vị một phía, tổng h�
 
 | Mã | Thư mục | Seed | Dự đoán (ghi trước) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
 |---|---|---|---|---|---|---|
-| K3 s1 | `runs/1-1/thu-K3-s1` | 1 | **Không khác rõ B5** (chênh với B5 cùng seed dưới 0,16M). Lý do: dữ liệu nhóm đã 2 lần cho thấy ghép thêm lên IMPALA không cộng dồn (M1 IMPALA + LayerNorm + res_gain 1,274M, chậm hơn B5 0,836M; B11 gấp đôi kênh không hơn B5); và cả 3 thành phần đều có thể đang sửa cùng một điểm yếu của mạng Nature. 20 lượt ≥ 18/20. | | | |
-| K3 s2 | `runs/1-1/thu-K3-s2` | 2 | (như trên) | | | |
-| K3 s3 | `runs/1-1/thu-K3-s3` | 3 | (như trên) | | | |
+| K3 s1 | `runs/1-1/thu-K3-s1` | 1 | **Không khác rõ B5** (chênh với B5 cùng seed dưới 0,16M). Lý do: dữ liệu nhóm đã 2 lần cho thấy ghép thêm lên IMPALA không cộng dồn (M1 IMPALA + LayerNorm + res_gain 1,274M, chậm hơn B5 0,836M; B11 gấp đôi kênh không hơn B5); và cả 3 thành phần đều có thể đang sửa cùng một điểm yếu của mạng Nature. 20 lượt ≥ 18/20. | 0,258M | 0,430M | 19/20. **Dự đoán sai**: sớm hơn B5 s1 (0,836M) 0,406M, gấp 2,5 lần ngưỡng 0,16M. 213 sps; vast.ai #66771259, 6 lần chạy song song |
+| K3 s2 | `runs/1-1/thu-K3-s2` | 2 | (như trên) | 0,258M | 0,578M | 20/20. **Dự đoán đúng** ở seed này: sớm hơn B5 s2 (0,692M) 0,115M, dưới 0,16M. 229 sps |
+| K3 s3 | `runs/1-1/thu-K3-s3` | 3 | (như trên) | 0,258M | 0,471M | 20/20. **Dự đoán sai**: sớm hơn B5 s3 (0,688M) 0,217M. 229 sps |
 
 Cách kết luận (ghi trước): như B16. Phép thử hoán vị một phía, tổng hạng, 3 seed K3 so với 3 seed B5. Chỉ gọi "tổ hợp K3 tốt hơn IMPALA" khi p = 0,05 (cả 3 seed K3 đều < 0,688M). Kèm so có cặp từng seed và so với B16. Chỉ chạy 3 seed. Bản nộp không đổi. Rủi ro riêng: `ent_coef=0` làm giảm khám phá, nên dù K3 nhanh ở 1-1 cũng không suy ra được là tốt ở màn khó.
+
+**Kết quả B16 và K3 (tính 2026-12-22, sau khi chạy).** Cùng cách đã ghi trước: phép thử hoán vị một phía, tổng hạng, mốc 0,9, 3 seed mỗi bên. B5: 0,836M; 0,692M; 0,688M.
+
+| So sánh | Mốc 0,9 trung bình | p | Có cặp theo seed |
+|---|---|---|---|
+| B16 so với B5 | 0,618M so với 0,739M (bằng 84%) | 4/20 = **0,20** | sớm hơn cả 3 seed (0,09; 0,17; 0,10M) |
+| K3 so với B5 | 0,493M so với 0,739M (bằng 67%) | 1/20 = **0,05** | sớm hơn cả 3 seed (0,41; 0,12; 0,22M) |
+| K3 so với B16 | 0,493M so với 0,618M | 2/20 = 0,10 | sớm hơn ở seed 1, 3; muộn hơn 0,06M ở seed 2 |
+| K3 so với bản gốc (E01, E02, E05) | 0,493M so với 1,197M (bằng 41%) | 1/20 = 0,05 | |
+
+- **B16 (IMPALA + SiLU): chưa chứng minh tốt hơn IMPALA.** B16 s1 (0,750M) muộn hơn B5 s2, s3, nên không đạt điều kiện ghi trước (cả 3 seed < 0,688M); p = 0,20. Có cặp thì cả 3 seed đều sớm hơn B5, nên nói đúng mức là "có xu hướng", giống SiLU trên mạng Nature. Dự đoán "không khác rõ" đúng ở seed 1, 3, sai sát ở seed 2 (0,172M so với ngưỡng 0,16M).
+- **K3 (IMPALA + SiLU + frame_diff + `ent_coef=0`): tổ hợp nhanh hơn IMPALA, p = 0,05.** Cả 3 seed K3 đều sớm hơn cả 3 seed B5. Đây là mức nhỏ nhất có thể có với 3 seed mỗi bên. **Dự đoán "không khác rõ" sai** (sai ở seed 1, 3). Lý do ghi trước (ghép lên IMPALA không cộng dồn, như M1, B11) không đúng với tổ hợp này.
+- **Không tách được phần đóng góp.** K3 đổi 3 thứ cùng lúc. So với B16 (chỉ khác frame_diff và `ent_coef=0`), K3 sớm hơn ở 2/3 seed, p = 0,10: hai thứ thêm vào có xu hướng giúp, nhưng không biết thứ nào. Mỗi thứ khi thử riêng trên mạng Nature chỉ có 1 seed (A11, C3).
+- **Giới hạn.** Chỉ đo ở 1-1. K3 s1 chấm cuối 19/20 (2 seed còn lại 20/20). `ent_coef=0` bỏ thưởng khám phá, nên ở màn khó có thể học kém hơn; chưa thử. Tốc độ (khoảng 215–230 sps khi chạy 6 lần song song) ngang B16, tức frame_diff gần như không làm chậm.
+- **Về bản nộp:** phần ghi trước nói "bản nộp không đổi". Nếu nhóm đổi bản nộp sau khi thấy kết quả này thì đó là quyết định mới, đặt sau khi chạy, phải ghi rõ như vậy trong báo cáo.
 
 **Chạy lại:** script `scripts/chan_doan.py`. Chạy từ thư mục repo (cần có `runs/1-1/thu-B*-s*`, và bản gốc của C ở `runs/1-1/exp-gamma09-s1`, `-s2`): `python scripts/chan_doan.py --phan 1 2 3 4`. Kết quả nằm trong `runs/chan-doan/phan1.csv` đến `phan4.csv`; phần 3 có thêm `phan3-tong-hop.csv` (3 lô, seed 7, 8, 9). Đo riêng vài mã: `--ma E02 B8s2 B14s2 --hau-to=_seed2` (kết quả seed 2 ở `phan1_seed2.csv`, `phan2_seed2.csv`). Trên Windows, nếu gặp lỗi `charmap codec` khi in tiếng Việt thì đặt `PYTHONUTF8=1`. Biểu đồ chấm ở slide: `python scripts/ve_bieu_do_cham.py docs/hinh/bieu-do-cham-phan-B.png`.
 

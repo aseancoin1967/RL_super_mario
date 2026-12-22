@@ -2,12 +2,12 @@
 % Ghép vào bao-cao-chinh.tex bằng \input{muc-007-B} (đặt sau mục thí nghiệm gamma, trước Phân tích thất bại).
 % Hình: chép docs/hinh/bieu-do-cham-phan-B.png vào docs/bao-cao/figures/.
 % Nguồn số liệu: docs/THU_NGHIEM_MANG.md (bảng B, đợt seed 3, chẩn đoán cơ chế).
-% Ô [chờ] của B16, K3: điền khi có kết quả.
+% B16, K3 điền 2026-12-22 (3 seed mỗi bản, vast.ai).
 
 % ==============================================================================
 \section{Thí nghiệm mở rộng: kiến trúc mạng (B)}
 
-\textbf{Câu hỏi.} Vì sao mạng nộp là Nature-CNN (3 conv + FC 512, ReLU, 1 thân chung cho actor và critic) mà không phải kiến trúc khác? Thay vì trả lời ``vì người ta hay dùng'', nhóm thử 15 biến thể, \textbf{mỗi lần đổi đúng một thứ} so với bản gốc, và \textbf{ghi dự đoán vào bảng trước khi chạy}.
+\textbf{Câu hỏi.} Vì sao mạng nộp là Nature-CNN (3 conv + FC 512, ReLU, 1 thân chung cho actor và critic) mà không phải kiến trúc khác? Thay vì trả lời ``vì người ta hay dùng'', nhóm thử 15 biến thể, \textbf{mỗi lần đổi đúng một thứ} so với bản gốc, rồi ghép những thứ tốt nhất thành 2 tổ hợp, và \textbf{ghi dự đoán vào bảng trước khi chạy}.
 
 \textbf{Cách làm.} Mọi lần chạy học từ đầu trên màn 1-1, $\gamma = 0.9$, khai báo đúng 3M bước, cùng siêu tham số PPO như bảng cấu hình ở trên. Thước đo chính là \emph{mốc 0.9}: số bước đầu tiên mà tỉ lệ chạm cờ khi học (100 lượt gần nhất) đạt 0.9. Thước đo phụ là \texttt{evaluate.py} 20 lượt (\texttt{seed 2026}) ở checkpoint cuối. Bản gốc có 3 seed: E01 1.249M, E02 1.409M, E05 0.934M. Vì \texttt{train.py} gọi \texttt{torch.manual\_seed(seed)} ngay trước khi tạo mạng, hai biến thể cùng seed và cùng hình dạng tham số có \textbf{trọng số khởi tạo trùng nhau} (kiểm tra bằng \texttt{torch.equal}), nên so được theo cặp. Kết luận chính dùng phép thử hoán vị một phía (tổng hạng) trên mốc 0.9.
 
@@ -30,8 +30,8 @@ Hàm kích hoạt & B14: SiLU & s1/s2/s3: 0.766 / 1.024 / 0.844 & Có xu hướn
 Lớp ẩn & B1/B2/B3: 128/256/1024 nút & 1.458 / 1.569 / 0.954 (mỗi mã 1 seed) & Không khác bản gốc: 512 đủ dùng, không đặc biệt. \\
 1 hay 2 thân & B4: actor, critic riêng & s1/s2: 0.905 / 1.094 & Dự đoán ``chậm hơn'' sai; không chậm hơn. \\
 Khác & B7 LayerNorm, B9 gain policy 1.0, B10 CoordConv, B13 Self-Attention & 1.004; 1.065; 1.892 và 1.159 (2 seed); 1.511 & Đều nằm trong dao động của bản gốc. B10 seed 1 trông ``chậm rõ'', seed 2 bình thường. \\
-Ghép lên IMPALA & B16: IMPALA + SiLU & [chờ] & [chờ] \\
- & K3: IMPALA + SiLU + frame\_diff + \texttt{ent\_coef}$=0$ & [chờ] & [chờ] \\
+Ghép lên IMPALA & B16: IMPALA + SiLU & s1/s2/s3: 0.750 / 0.520 / 0.586 & 20/20 cả 3 seed. Sớm hơn B5 cả 3 seed theo cặp, nhưng $p = 0.20$: xu hướng. \\
+ & K3: IMPALA + SiLU + frame\_diff + \texttt{ent\_coef}$=0$ & s1/s2/s3: 0.430 / 0.578 / 0.471 & 19/20, 20/20, 20/20. \textbf{Nhanh hơn cả 3 seed B5, $p = 0.05$.} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -44,8 +44,10 @@ Ghép lên IMPALA & B16: IMPALA + SiLU & [chờ] & [chờ] \\
 
 \textbf{Kết quả chính: IMPALA.} Cả 3 seed B5 đạt mốc 0.9 sớm hơn cả 3 seed bản gốc, kể cả E05 là seed bản gốc nhanh nhất. Nếu kiến trúc không có tác dụng thì chỉ 1 trong $\binom{6}{3} = 20$ cách xếp cho kết quả như vậy, nên $p = 1/20 = 0.05$, mức nhỏ nhất có thể với 3 seed mỗi bên. Trung bình B5 cần 0.739M bước, bằng khoảng 62\% bản gốc (1.197M). Gấp đôi số kênh (B11) không giúp thêm mà chạy chậm hơn (226 so với 263 bước/giây trên cùng máy).
 
+\textbf{Ghép lên IMPALA.} B16 chỉ đổi hàm kích hoạt của B5 sang SiLU; cùng seed thì trùng trọng số khởi tạo với B5. B16 sớm hơn B5 ở cả 3 seed theo cặp (0.09, 0.17, 0.10M), nhưng seed 1 (0.750M) muộn hơn B5 seed 2, 3, nên phép thử tổng hạng chỉ cho $p = 4/20 = 0.20$. K3 thêm frame\_diff và bỏ hệ số entropy (\texttt{ent\_coef}$=0$) lên B16. Cả 3 seed K3 sớm hơn cả 3 seed B5, $p = 0.05$; trung bình 0.493M, bằng 67\% B5 và 41\% bản gốc. Dự đoán ghi trước cho K3 là ``không khác rõ B5'', dựa trên việc các tổ hợp trước (M1, B11) không cộng dồn; dự đoán này sai. Vì K3 đổi 3 thứ cùng lúc nên không tách được đóng góp của từng thứ: so với B16, K3 sớm hơn ở 2 trên 3 seed ($p = 0.10$). Bỏ thưởng entropy làm giảm khám phá, nên kết quả ở 1-1 chưa chắc đúng cho màn khó hơn.
+
 \textbf{Hàm kích hoạt trơn và bộ lọc chết.} SiLU và GELU nhanh hơn E01, E02 ở cả 2 seed đầu, nhưng seed 2 của cả hai chậm hơn E05, nên mỗi mã chỉ đạt $p = 0.10$. Để tìm cơ chế, nhóm đo lớp tích chập đầu trên 2048 khung cố định: ảnh đầu vào toàn số không âm, nên một bộ lọc có tổng trọng số âm cho kết quả âm với mọi ảnh; với ReLU bộ lọc đó ra 0 và có đạo hàm 0, tức chết vĩnh viễn. Theo tiêu chí bộ lọc ngủ của Sokar và cộng sự (2023) với $\tau = 0.025$, ReLU có 41--44\% (E01) và 31\% (E02) bộ lọc ngủ, còn SiLU và GELU 0\% ở cả 2 seed. Nhóm kiểm tra giả thuyết ``chỉ cần bộ lọc không chết'' bằng LeakyReLU (B15) với dự đoán ghi trước là mốc 0.9 trong khoảng 0.77--0.9M. Kết quả 1.503M, nên giả thuyết bị bác ở seed này. Ngoài ra E02 có ít bộ lọc chết hơn E01 mà lại chậm hơn, nên quan hệ ``bộ lọc chết làm chậm'' mới là tương quan, chưa phải nguyên nhân.
 
-\textbf{Bài học về số seed.} Với 2 seed mỗi bên, $p$ nhỏ nhất của phép thử hoán vị là $1/6 \approx 0.17$, nên không thể đạt mức 0.05 dù kết quả đẹp đến đâu. Trước seed 3, gộp B4, B8, B14 cho $p = 0.036$ và SiLU trông như ``nhanh hơn rõ''. Seed 3 của bản gốc (0.934M) cho thấy E01 và E02 là hai seed chậm; sau khi có nó, chỉ IMPALA còn đứng vững. Nhóm giữ nguyên các dự đoán sai trong bảng (B4, B9, B15, E05) thay vì sửa lại cho khớp kết quả, và chỉ chạy đúng số seed đã ghi trước để tránh dừng tùy ý.
+\textbf{Bài học về số seed.} Với 2 seed mỗi bên, $p$ nhỏ nhất của phép thử hoán vị là $1/6 \approx 0.17$, nên không thể đạt mức 0.05 dù kết quả đẹp đến đâu. Trước seed 3, gộp B4, B8, B14 cho $p = 0.036$ và SiLU trông như ``nhanh hơn rõ''. Seed 3 của bản gốc (0.934M) cho thấy E01 và E02 là hai seed chậm; sau khi có nó, chỉ IMPALA còn đứng vững. Nhóm giữ nguyên các dự đoán sai trong bảng (B4, B9, B15, E05, K3) thay vì sửa lại cho khớp kết quả, và chỉ chạy đúng số seed đã ghi trước để tránh dừng tùy ý.
 
-\textbf{Lựa chọn và lý do.} Tích chập là bắt buộc; số nút lớp ẩn, LayerNorm, 2 thân riêng, CoordConv và Self-Attention không cho lợi thế đo được, nên giữ cấu hình gốc đơn giản hơn. IMPALA là cải tiến duy nhất chứng minh được ở 1-1. Các bản nộp (R01, R05, R07) dùng Nature-CNN vì được huấn luyện trước khi có thí nghiệm này và đều đạt \texttt{flag\_rate} 1.00. Giới hạn: mọi kết luận chỉ cho màn 1-1; phần lớn biến thể chỉ có 1 seed; mốc 0.9 đo trên tỉ lệ chạm cờ khi học (còn ngẫu nhiên), không phải trên \texttt{evaluate.py}.
+\textbf{Lựa chọn và lý do.} Tích chập là bắt buộc; số nút lớp ẩn, LayerNorm, 2 thân riêng, CoordConv và Self-Attention không cho lợi thế đo được, nên giữ cấu hình gốc đơn giản hơn. IMPALA là thay đổi lẻ duy nhất chứng minh được ở 1-1, và tổ hợp K3 trên nền IMPALA còn nhanh hơn nữa. Các bản nộp (R01, R05, R07) dùng Nature-CNN vì được huấn luyện trước khi có thí nghiệm này và đều đạt \texttt{flag\_rate} 1.00. Giới hạn: mọi kết luận chỉ cho màn 1-1; phần lớn biến thể chỉ có 1 seed; mốc 0.9 đo trên tỉ lệ chạm cờ khi học (còn ngẫu nhiên), không phải trên \texttt{evaluate.py}.
