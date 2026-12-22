@@ -219,6 +219,24 @@ Cách kết luận (ghi trước): như B16. Phép thử hoán vị một phía,
 - **Giới hạn.** Chỉ đo ở 1-1. K3 s1 chấm cuối 19/20 (2 seed còn lại 20/20). `ent_coef=0` bỏ thưởng khám phá, nên ở màn khó có thể học kém hơn; chưa thử. Tốc độ (khoảng 215–230 sps khi chạy 6 lần song song) ngang B16, tức frame_diff gần như không làm chậm.
 - **Về bản nộp:** phần ghi trước nói "bản nộp không đổi". Nếu nhóm đổi bản nộp sau khi thấy kết quả này thì đó là quyết định mới, đặt sau khi chạy, phải ghi rõ như vậy trong báo cáo.
 
+**Màn khó: B16, K3, K3e trên 6-1 rồi 4-2 (dự đoán ghi 2026-12-22 12:05, TRƯỚC KHI CHẠY).** Câu hỏi: lợi thế của các bản nền IMPALA ở 1-1 có giữ được ở màn khó không, và bỏ thưởng entropy có hại ở màn khó không? Mỗi bản 1 seed (seed 1), cùng đường với M4/M5 của C: **học 6-1 từ đầu** 3M bước (trọng số ngẫu nhiên, không nạp checkpoint 1-1), chấm `step_003002368.pt` trên 6-1, rồi **nạp sang 4-2** (`init_from`, khai báo `algo.total_steps=10000000`, `env.weights=[1.0,1.0,2.0,0.0,0.0]`), dừng sau checkpoint 4.501.504, chấm 9 checkpoint 4-2 (20 lượt, seed 2026). Lệnh chung lấy y như M4-Nature/M5-Nature, chỉ thêm tham số của từng bản. Script: gói `chay_K3_6-1_4-2.sh` (ngoài repo). C chạy K3, K3e; B chạy B16. Thư mục `runs/round2/s1/M4-<bản>`, `runs/round2/s1/M5-<bản>`.
+
+Mốc so sánh là **M4-Nature, M5-Nature seed 1** (cùng đường học). **Không so với R07**: R07 học qua 1-1 và 6-1 trước (R05) và học lâu hơn, nên khác cả đường lẫn số bước.
+
+| Bản | Tham số đổi so với Nature | frame_diff | ent_coef | Dự đoán 6-1 (mốc 0,9) | Dự đoán 4-2 (chấm ở 4.501.504) | 6-1: mốc 0,5 / 0,9 / 20 lượt | 4-2: mốc 0,5 / 0,9 / 20 lượt ở 4,5M |
+|---|---|---|---|---|---|---|---|
+| M4/M5-Nature (C, đã chạy) | | | 0,01 | 0,745M | 16/20; mốc 0,5 2,50M, mốc 0,9 4,20M | 0,455M / 0,745M / 20/20 | 2,50M / 4,20M / 16/20 |
+| B16 | `model.arch=impala model.activation=silu` | không | 0,01 | **< 0,745M** | **≥ 16/20**, ngang K3e (chênh dưới 4 lượt) | | |
+| K3 | B16 + `model.frame_diff=true algo.ent_coef=0.0` | có | 0 | **< 0,745M** | **< 16/20**, và ít hơn K3e; mốc 0,9 ở 4-2 không đạt trong 4,5M | | |
+| K3e | B16 + `model.frame_diff=true` | có | 0,01 | **< 0,745M** | **≥ 16/20**, hơn K3 | | |
+
+Lý do dự đoán:
+- **6-1:** cả 3 bản nền IMPALA đều nhanh hơn Nature ở 1-1 (B5, B16, K3 đều < 0,95M ở cả 3 seed), và 6-1 học từ đầu cũng dễ như 1-1 (Nature cần khoảng 0,7M). Rủi ro đã biết: M4-M2 thắng Nature ở seed 1 nhưng thua ở seed 2, nên 1 seed có thể đánh lừa.
+- **4-2, entropy:** ở 1-1, entropy của K3 tụt còn 0,37–0,42 ở 0,5M và 0,12–0,23 ở 3M, trong khi B5, B16 còn 0,50–0,68 ở 3M (đo từ `progress.csv`). Nạp sang 4-2 từ một chính sách gần như tất định mà không có thưởng khám phá thì khó tìm cách vượt chỗ khó mới. M5-Nature giữ entropy cũng chỉ đạt 16/20 ở 4,5M.
+- **4-2, frame_diff (K3e so với B16):** không có lý do rõ để nghĩ frame_diff giúp hay hại ở 4-2, nên dự đoán ngang nhau.
+
+Cách đọc kết quả (ghi trước): chỉ 1 seed mỗi bản nên **không tính p**, chỉ là thử một lần. 20 lượt chấm có nhiễu khoảng ±2 lượt, nên **chênh dưới 4 lượt coi là ngang**. K3 so với K3e đọc là tác dụng của entropy; K3e so với B16 đọc là tác dụng của frame_diff. Bản nộp 6-1 (R05) và 4-2 (R07) **không đổi** trong mọi trường hợp. Hạn cứng: 23:00 ngày 2026-12-22; chưa chạy xong thì dừng, báo kết quả tới checkpoint đã có và ghi rõ là chưa xong.
+
 **Chạy lại:** script `scripts/chan_doan.py`. Chạy từ thư mục repo (cần có `runs/1-1/thu-B*-s*`, và bản gốc của C ở `runs/1-1/exp-gamma09-s1`, `-s2`): `python scripts/chan_doan.py --phan 1 2 3 4`. Kết quả nằm trong `runs/chan-doan/phan1.csv` đến `phan4.csv`; phần 3 có thêm `phan3-tong-hop.csv` (3 lô, seed 7, 8, 9). Đo riêng vài mã: `--ma E02 B8s2 B14s2 --hau-to=_seed2` (kết quả seed 2 ở `phan1_seed2.csv`, `phan2_seed2.csv`). Trên Windows, nếu gặp lỗi `charmap codec` khi in tiếng Việt thì đặt `PYTHONUTF8=1`. Biểu đồ chấm ở slide: `python scripts/ve_bieu_do_cham.py docs/hinh/bieu-do-cham-phan-B.png`.
 
 ## Phần của C: thuật toán PPO (12 lần chạy)
