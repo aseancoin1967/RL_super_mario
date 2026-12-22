@@ -241,33 +241,205 @@ Cách đọc kết quả (ghi trước): chỉ 1 seed mỗi bản nên **không 
 
 **Chạy lại:** script `scripts/chan_doan.py`. Chạy từ thư mục repo (cần có `runs/1-1/thu-B*-s*`, và bản gốc của C ở `runs/1-1/exp-gamma09-s1`, `-s2`): `python scripts/chan_doan.py --phan 1 2 3 4`. Kết quả nằm trong `runs/chan-doan/phan1.csv` đến `phan4.csv`; phần 3 có thêm `phan3-tong-hop.csv` (3 lô, seed 7, 8, 9). Đo riêng vài mã: `--ma E02 B8s2 B14s2 --hau-to=_seed2` (kết quả seed 2 ở `phan1_seed2.csv`, `phan2_seed2.csv`). Trên Windows, nếu gặp lỗi `charmap codec` khi in tiếng Việt thì đặt `PYTHONUTF8=1`. Biểu đồ chấm ở slide: `python scripts/ve_bieu_do_cham.py docs/hinh/bieu-do-cham-phan-B.png`.
 
-## Phần của C: thuật toán PPO (12 lần chạy)
+## Phần của C: thuật toán PPO (12 cấu hình, 14 lần chạy)
 
-| Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (C ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt |
-|---|---|---|---|---|---|---|
-| C1 | `algo.clip_coef=0.1` | vì sao cắt 0,2? | | | | |
-| C2 | `algo.clip_coef=0.3` | (như trên) | | | | |
-| C3 | `algo.ent_coef=0.0` | bỏ thưởng khám phá thì sao? | | | | |
-| C4 | `algo.ent_coef=0.05` | khám phá nhiều hơn thì sao? | | | | |
-| C5 | `algo.vf_coef=0.5` | vì sao hệ số critic 0,25? | | | | |
-| C6 | `algo.update_epochs=8` | 8 epoch (gốc 4): học lại dữ liệu nhiều lần hơn có lợi không? | | | | |
-| C7 | `algo.num_minibatches=4` | lô 1024 mẫu (gốc 512): lô to hơn thì sao? (số lần cập nhật mỗi vòng cũng giảm từ 32 xuống 16) | | | | |
-| C8 | `algo.gae_lambda=1.0` | vì sao λ = 0,95? | | | | |
-| C9 | `algo.norm_adv=false` | chuẩn hóa lợi thế có cần không? | | | | |
-| C10 | `algo.anneal_lr=false` | vì sao giảm dần tốc độ học? | | | | |
-| C11 | `algo.clip_vloss=true` | bật cắt mất mát critic (đã cài trong `ppo.py` nhưng mặc định tắt): có giúp ổn định hơn không? | | | | |
-| C12 | `env.normalize_reward=false` | bỏ chuẩn hóa phần thưởng động lúc học ảnh hưởng thế nào tới thang đo và `value_loss` của critic? | | | | |
+C1–C12 học từ đầu ở 1-1 với seed 1 và cùng mạng Nature-84 (1.688.232 tham số). Nhóm chạy lại C3 và C4 từ đầu với seed 2 vì cả hai vượt ngưỡng phân biệt ở seed 1. Hai mốc ghi số bước đầu tiên mà `flag_rate` khi học đạt 50% và 90%. Cột **20 lượt** ghi số lần chạm cờ khi chấm riêng checkpoint bước 3.002.368 với seed 2026. Cột **SPS** lấy số bước/giây ở dòng cuối của `progress.csv`. Các bảng M1–M4 bên dưới dùng cùng cách tính.
 
-## Vòng 2: tổ hợp kiến trúc hiện đại và đối chứng màn khó (tùy chọn khi dư máy)
+| Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết (C ghi trước khi chạy) | Mốc 0,5 | Mốc 0,9 | 20 lượt | SPS |
+|---|---|---|---|---:|---:|---:|---:|
+| C1 | `algo.clip_coef=0.1` | vì sao cắt 0,2? | Thu hẹp ngưỡng cắt xuống 0,1 sẽ làm mốc 0,5 đến muộn hơn vì PPO ngừng khuyến khích tăng xác suất của hành động có lợi sớm hơn. | 753.664 | 1.343.488 | 19/20 | 622,4 |
+| C2 | `algo.clip_coef=0.3` | (như trên) | Nới ngưỡng cắt lên 0,3 sẽ giúp đạt mốc 0,5 sớm hơn vì PPO có thể tăng xác suất của các pha nhảy thành công nhiều hơn trong mỗi vòng học. | 565.248 | 1.253.376 | 20/20 | 621,8 |
+| C3 (seed 1) | `algo.ent_coef=0.0` | Bỏ thưởng khám phá thì sao? | Bỏ thưởng entropy sẽ làm mốc 0,9 đến muộn hơn vì tác tử dễ lặp lại cách chạy đã có thưởng và ít thử thời điểm nhảy mới khi gặp hố. | 425.984 | 729.088 | 20/20 | 630,9 |
+| C3 (seed 2) | `algo.ent_coef=0.0` | C3 có tiếp tục đạt 90% sớm hơn bản gốc? | Lặp lại C3, đối chiếu với E02. | 425.984 | 700.416 | 19/20 | 616,9 |
+| C4 (seed 1) | `algo.ent_coef=0.05` | Khám phá nhiều hơn thì sao? | Tăng thưởng entropy lên 0,05 sẽ làm mốc 0,9 đến muộn hơn vì tác tử vẫn hay thử hành động khác ngay cả khi đã học được cách nhảy đúng. | 1.425.408 | 2.498.560 | 18/20 | 605,2 |
+| C4 (seed 2) | `algo.ent_coef=0.05` | C4 có tiếp tục đạt 90% muộn hơn bản gốc? | Lặp lại C4, đối chiếu với E02. | 1.601.536 | 2.998.272 | 17/20 | 606,6 |
+| C5 | `algo.vf_coef=0.5` | vì sao hệ số critic 0,25? | Tăng hệ số critic lên 0,5 sẽ làm mốc 0,5 đến muộn hơn vì các lớp dùng chung chịu ảnh hưởng mạnh hơn từ sai số dự đoán giá trị, nhất là đầu quá trình học. | 684.032 | 1.261.568 | 20/20 | 565,4 |
+| C6 | `algo.update_epochs=8` | 8 epoch (gốc 4): học lại dữ liệu nhiều lần hơn có lợi không? | Tăng từ 4 lên 8 epoch sẽ giúp đạt mốc 0,5 sau ít bước môi trường hơn vì tác tử học lại mỗi pha vượt chướng ngại thành công nhiều lần hơn. | 491.520 | 1.413.120 | 19/20 | 142,4 |
+| C7 | `algo.num_minibatches=4` | lô 1024 mẫu (gốc 512): lô to hơn thì sao? (số lần cập nhật mỗi vòng cũng giảm từ 32 xuống 16) | Tăng kích thước lô lên 1.024 mẫu sẽ làm mốc 0,5 đến muộn hơn vì mỗi vòng học chỉ còn 16 lần cập nhật trọng số thay vì 32. | 921.600 | 1.540.096 | 20/20 | 586,7 |
+| C8 | `algo.gae_lambda=1.0` | vì sao λ = 0,95? | Tăng λ lên 1 sẽ làm mốc 0,9 đến muộn hơn vì lợi thế ước lượng phụ thuộc nhiều hơn vào phần thưởng ở các bước xa và dễ dao động giữa các lượt chơi. | 634.880 | 1.126.400 | 20/20 | 592,5 |
+| C9 | `algo.norm_adv=false` | chuẩn hóa lợi thế có cần không? | Bỏ chuẩn hóa lợi thế sẽ làm mốc 0,9 đến muộn hơn vì độ lớn của lợi thế thay đổi giữa các lô, khiến mức ảnh hưởng của phần thưởng entropy lên cập nhật chính sách cũng thay đổi. | 585.728 | 1.572.864 | 20/20 | 614,6 |
+| C10 | `algo.anneal_lr=false` | vì sao giảm dần tốc độ học? | Giữ nguyên tốc độ học sẽ giúp đạt mốc 0,5 sớm hơn nhưng dễ làm giảm số lượt thắng khi chấm cuối vì các bước cập nhật lớn vẫn có thể phá vỡ cách nhảy đã học. | 622.592 | 1.343.488 | 20/20 | 593,3 |
+| C11 | `algo.clip_vloss=true` | bật cắt mất mát critic (đã cài trong `ppo.py` nhưng mặc định tắt): có giúp ổn định hơn không? | Bật cắt giá trị sẽ làm mốc 0,5 đến muộn hơn vì khi dự đoán ban đầu lệch xa mục tiêu, hàm mất mát ít khuyến khích critic sửa sai quá 0,2 trong một vòng học. | 512.000 | 1.196.032 | 19/20 | 152,6 |
+| C12 | `env.normalize_reward=false` | bỏ chuẩn hóa phần thưởng động lúc học ảnh hưởng thế nào tới thang đo và `value_loss` của critic? | Bỏ chuẩn hóa thưởng sẽ làm mốc 0,5 đến muộn hơn vì dự kiến giá trị mục tiêu có biên độ lớn hơn, khiến `value_loss` tăng và critic chi phối cập nhật các lớp dùng chung. | 729.088 | 1.212.416 | 20/20 | 618,2 |
 
-Tách riêng khỏi luật "đổi 1 yếu tố" ở Vòng 1, dùng để kiểm chứng hiệu ứng cộng hưởng giữa **kiến trúc sâu hiện đại + đầu vào nét hơn** (tránh bẫy của `A3` khi tăng `obs_size=128` trên Nature-CNN khiến lớp Linear phình lên 4,8M tham số, hoặc `B5` dùng IMPALA chưa bật `LayerNorm`), và kiểm chứng trên màn khó khi `1-1` bị hiệu ứng kịch trần (*ceiling effect*).
+### Ảnh hưởng của thưởng entropy trên màn 1-1
 
-| Mã | Phần đổi | Câu hỏi trả lời được | Giả thuyết | Mốc 0,5 | Mốc 0,9 | 20 lượt |
-|---|---|---|---|---|---|---|
-| M1 | `model.arch=impala model.layer_norm=true model.res_gain=0.2` | ổn định hóa IMPALA bằng `LayerNorm` + `res_gain` nhỏ có mượt và nhanh hơn `B5` đơn lẻ không? | | | | |
-| M2 | `env.size=96 model.obs_size=96 model.arch=impala model.impala_scale=2 model.layer_norm=true model.res_gain=0.2 model.crop_hud=14` | tổ hợp hiện đại: ảnh `96×96` bỏ hết thanh điểm (hàng 0–13) + IMPALA-Large (32-64-64, 4,72M tham số) + LayerNorm | | | | |
-| M3 | `env.size=128 model.obs_size=128 model.arch=impala model.layer_norm=true model.res_gain=0.2 model.coord_conv=true model.crop_hud=18 model.hidden=256` | ảnh `128×128` chia nguyên `÷2` chiều ngang NES, cắt hết thanh điểm (hàng 0–17) + CoordConv, giữ mạng gọn (1,94M thay vì 4,80M của A3) | | | | |
-| M4 | `level=6-1` (học từ đầu, `3M` bước, `algo.gamma=0.9`): đối chứng `Nature-84` gốc với cấu hình tốt nhất trong `M1–M3` | trên màn khó chưa bão hòa ở `1-1`, kiến trúc hiện đại + đầu vào nét hơn có bứt phá rõ không? | | | | |
+**Ở cả hai seed, C3 đạt tỉ lệ chạm cờ 90% sớm nhất, tiếp theo là bản gốc rồi đến C4.** Bảng dưới so sánh trung bình số bước của cùng hai seed huấn luyện. Cột cuối ghi riêng kết quả chấm 20 lượt của từng seed.
+
+| Cấu hình | Hệ số entropy | Số bước trung bình đến 90% | So với E01/E02 | Thắng cuối (seed 1 / seed 2) |
+|---|---:|---:|---:|---:|
+| C3 | 0 | 714.752 | Giảm 46,22% | 20/20 và 19/20 |
+| Bản gốc (E01, E02) | 0,01 | 1.329.152 | Mốc đối chiếu | 20/20 và 20/20 |
+| C4 | 0,05 | 2.748.416 | Tăng 106,78% | 18/20 và 17/20 |
+
+- **C3 trái với giả thuyết ban đầu.** Khi bỏ thưởng entropy, cả hai seed đều đạt 90% trước 950.000 bước. C3 tiết kiệm bước học nhưng chưa cho thấy lợi thế về tỉ lệ thắng cuối so với bản gốc.
+- **C4 đúng với giả thuyết ban đầu.** Cả hai seed đều cần hơn 1.710.000 bước để đạt 90%. Seed 2 chỉ đạt mốc này ở lần cập nhật áp chót và thắng 17/20 khi chấm cuối. Theo luật 5, C4 thuộc nhóm học chậm. Kết quả này chưa cho thấy tác tử từng chơi tốt rồi sụp về cuối.
+
+Hai seed cho cùng chiều kết quả trên 1-1. Chưa đủ dữ liệu để kết luận hệ số 0 là tối ưu trên các màn khác. Mười cấu hình C còn lại chưa phân biệt được với bản gốc sau một seed.
+
+**Máy chạy.** C6 và C11 chạy trên Kaggle (Xeon 2 GHz, 4 vCPU, Tesla T4, 1 luồng Torch). C9 và C12 bắt đầu trên Kaggle rồi tiếp tục từ bước 2.502.656 trên laptop. Cả hai đã đạt mốc 0,9 trước khi chuyển máy, còn SPS trong bảng chỉ phản ánh đoạn chạy tiếp. Các mã còn lại chạy trọn trên laptop (Ryzen 7 7840HS, RTX 3050 Laptop 6 GB, 4 luồng Torch).
+
+## Vòng 2: tổ hợp kiến trúc hiện đại và đối chứng màn khó
+
+M1–M3 thử các tổ hợp kiến trúc và cách xử lý ảnh trên 1-1. M4 so sánh tổ hợp được chọn với Nature-84 trên 6-1. Năm lần chạy ban đầu đều học từ đầu với seed 1, γ = 0,9 trên Ryzen 7 5800H và RTX 3060 Laptop 6 GB. Nhóm lặp lại M2 với seed 2 trên Ryzen 7 7840HS và RTX 3050 Laptop 6 GB, rồi với seed 3 trên Kaggle (Xeon 2 GHz, 4 vCPU, Tesla T4). Cả ba lần giữ nguyên cấu hình mạng, môi trường và PPO. Seed 3 dùng một luồng Torch, hai seed đầu dùng bốn luồng.
+
+### M1–M3 — Màn 1-1
+
+| Mã | Cấu hình | Giả thuyết ghi trong giao thức trước khi chạy | Mốc 0,5 | Mốc 0,9 | 20 lượt | SPS | Tham số |
+|---|---|---|---:|---:|---:|---:|---:|
+| E01 | Nature-84, seed 1 | Đối chứng | 585.728 | 1.249.280 | 20/20 | 580,2 | 1.688.232 |
+| E02 | Nature-84, seed 2 | Đối chứng | 675.840 | 1.409.024 | 20/20 | 589,7 | 1.688.232 |
+| M1 | `model.arch=impala model.layer_norm=true model.res_gain=0.2` | LayerNorm và gain nhỏ ở khối dư giúp M1 đạt 90% sớm hơn B5. | 352.256 | 1.273.856 | 18/20 | 406,9 | 2.085.848 |
+| M2 (seed 1) | `env.size=96 model.obs_size=96 model.arch=impala model.impala_scale=2 model.layer_norm=true model.res_gain=0.2 model.crop_hud=14` | Ảnh nét hơn, cắt HUD và tăng số kênh giúp M2 cần ít bước hơn M1 nhưng tốn thêm thời gian mỗi lần cập nhật. | 413.696 | **589.824** | 20/20 | 309,8 | 4.720.040 |
+| M2 (seed 2) | Giữ nguyên cấu hình M2, học từ đầu | Kiểm tra xem M2 có tiếp tục đạt 90% trước 950.000 bước và thắng ít nhất 18/20 khi chấm cuối. | **274.432** | **716.800** | 20/20 | 211,4 | 4.720.040 |
+| M2 (seed 3) | Giữ nguyên cấu hình M2, học từ đầu | Đối chiếu với Nature-84 (E05) và IMPALA (B5) cùng seed. | 356.352 | **557.056** | 20/20 | 106,2 | 4.720.040 |
+| M3 | `env.size=128 model.obs_size=128 model.arch=impala model.layer_norm=true model.res_gain=0.2 model.coord_conv=true model.crop_hud=18 model.hidden=256` | CoordConv và ảnh độ phân giải cao giúp định vị chướng ngại, đạt 50% sớm hơn M1. | 446.464 | 929.792 | 19/20 | 322,2 | 1.935.864 |
+
+**Chọn M2 cho M4 dựa trên seed 1.** Cả ba tổ hợp đạt ít nhất 18/20. M1 đạt 50% sớm nhất, còn M2 đạt 90% sớm nhất. M3 cũng đạt 90% trước ngưỡng 950.000 bước, nhưng đạt 50% muộn hơn M1. Giả thuyết của M1 chưa được ủng hộ ở seed 1 vì M1 cần khoảng 1,274 triệu bước để đạt 90%, nhiều hơn B5 cùng seed (0,836 triệu).
+
+#### M2 qua ba seed trên 1-1
+
+**Trên 1-1, M2 cần trung bình ít hơn khoảng 48,1% số bước môi trường so với Nature-84 để lần đầu đạt tỉ lệ chạm cờ 90% khi học.** Cả ba seed M2 đều thắng 20/20 khi chấm cuối. Ngay cả lần M2 đạt 90% muộn nhất (716.800 bước) cũng sớm hơn lần Nature-84 tốt nhất (E05, khoảng 934.000 bước).
+
+| Cấu hình | Mốc 90% seed 1 | Seed 2 | Seed 3 | Trung bình | Thắng cuối theo thứ tự seed 1, 2, 3 |
+|---|---:|---:|---:|---:|---|
+| Nature-84 (E01, E02, E05) | 1,249M | 1,409M | 0,934M | 1,197M | 20/20, 20/20, 19/20 |
+| IMPALA (B5) | 0,836M | 0,692M | 0,688M | 0,739M | 20/20, 20/20, 20/20 |
+| IMPALA-Large và các thay đổi của M2 | **0,590M** | 0,717M | **0,557M** | **0,621M** | 20/20, 20/20, 20/20 |
+
+Mỗi ô mốc 90% tính theo triệu bước, làm tròn đến nghìn bước. M2 cần trung bình 621.227 bước. Số liệu E05 và B5 lấy từ bảng phần B.
+
+- **Quá trình học.** Seed 2 đạt 50% sớm nhất nhưng cần thêm 442.368 bước để lên 90%, lâu nhất trong ba seed. Seed 3 đạt 90% sớm nhất và cũng bắt đầu chuỗi 25 lần cập nhật liên tiếp đạt ít nhất 90% sớm nhất, ở bước 1.126.400. Mốc bắt đầu chuỗi này ở seed 1 và 2 lần lượt là 1.273.856 và 1.167.360.
+- **Đánh giá cuối.** Với seed đánh giá 2026 và cùng chuỗi NOOP, cả ba bản M2 đều chạm cờ ở x = 3.161 trong cả 20 lượt. Số bước trung vị để thắng lần lượt là 264, 269 và 264. Đơn vị lặp lại là ba seed huấn luyện.
+
+#### IMPALA cải thiện được gì so với Nature-84?
+
+**Trên 1-1, chỉ đổi kiến trúc từ Nature-84 sang IMPALA (B5) giúp giảm khoảng 38% số bước để lần đầu đạt 90% khi học.** Với cùng đầu vào 84×84, B5 cần trung bình 0,739 triệu bước so với 1,197 triệu của Nature-84 (E01, E02, E05). Ngay cả lần B5 chậm nhất (0,836 triệu) cũng đạt mốc sớm hơn lần Nature-84 nhanh nhất (0,934 triệu). Phép thử hoán vị một phía ở phần B cho p = 0,05. Đây là mức nhỏ nhất có thể với ba seed mỗi nhóm, và nhóm đã xem kết quả hai seed đầu trước khi lên kế hoạch chạy seed 3.
+
+**M2 cần ít hơn khoảng 15,9% số bước so với B5 trung bình qua ba seed.** M2 đạt 90% sớm hơn B5 ở seed 1 và 3 nhưng muộn hơn ở seed 2. Theo phép hoán vị tổng hạng một phía như phần B, M2 so với Nature-84 có p = 0,05 và M2 so với B5 có p = 0,20. Đây là phân tích thăm dò vì nhóm chọn M2 sau khi xem seed 1 và chỉ có ba seed mỗi cấu hình. Chưa đủ bằng chứng để kết luận M2 vượt B5.
+
+Mức giảm 48,1% so với Nature-84 thuộc về cả tổ hợp M2 gồm IMPALA-Large, ảnh 96×96, cắt HUD, LayerNorm và gain nhỏ ở khối dư. Các tỉ lệ giảm đo số bước học. Thời gian chạy còn phụ thuộc vào cấu hình máy và tốc độ xử lý mỗi bước.
+
+### M4 — Học từ đầu trên 6-1
+
+Giả thuyết trước khi chạy là tổ hợp được chọn sẽ đạt 90% sau ít bước hơn Nature-84 và giữ được tỉ lệ thắng khi chấm cuối. Cả hai dùng `level=6-1`, không nạp trọng số từ 1-1. Nhóm giữ nguyên ứng viên M2 khi lặp lại với seed 2. M4 seed 2 và M5 chạy trên Xeon Gold 6152 và RTX 3060. Số phút đến mốc tính theo SPS tại mốc đó.
+
+| Mã | Seed | Mốc 0,5 | Mốc 0,9 | 20 lượt | SPS | Tham số | Phút đến 0,9 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| M4-Nature | 1 | 454.656 | 745.472 | 20/20 | 567,2 | 1.688.232 | 22,95 |
+| M4-M2 | 1 | 405.504 | **692.224** | 20/20 | 307,7 | 4.720.040 | 38,87 |
+| M4-Nature | 2 | 385.024 | **655.360** | 20/20 | 295,0 | 1.688.232 | 33,60 |
+| M4-M2 | 2 | 462.848 | 868.352 | 20/20 | 192,5 | 4.720.040 | 85,08 |
+
+**Lợi thế về số bước của M2 trên 1-1 không lặp lại nhất quán trên 6-1.** Để đạt 90%, M2 cần ít hơn Nature-84 53.248 bước ở seed 1 nhưng nhiều hơn 212.992 bước ở seed 2. Trung bình hai seed, Nature-84 cần 700.416 bước, M2 cần 780.288 bước. Thứ hạng đảo chiều nên hai seed chưa đủ để khẳng định cấu hình nào luôn cần ít bước hơn.
+
+**Nếu ưu tiên thời gian huấn luyện trên 6-1, nhóm chọn Nature-84.** Trong từng cặp cùng máy, Nature-84 đạt mốc 90% sớm hơn M2 lần lượt 15,92 và 51,48 phút. Cả bốn lần chấm cuối đều thắng 20/20, mỗi lượt mất đúng 248 bước.
+
+### M5 — Chuyển giao từ 6-1 sang 4-2
+
+**Câu hỏi.** Khi hai tác tử đã học cùng số bước trên 6-1, tổ hợp M2 có cần ít bước học thêm trên 4-2 hơn Nature-84 để vượt màn với cùng độ tin cậy không?
+
+Hai checkpoint M4 seed 1 đều thắng 20/20 trên 6-1 nhưng đều đạt 0/20 khi chấm trực tiếp trên 4-2 với seed đánh giá 2026. Các mốc dưới đây chỉ tính bước học thêm trên 4-2. Ký hiệu **> 4,5M** nghĩa là chưa đạt trong ngân sách.
+
+| Mã | Khởi tạo từ M4, seed 1 | Giả thuyết trước khi học 4-2 | 20 lượt trước khi học 4-2 | Mốc 0,5 | Mốc 0,9 | Lần đầu ≥16/20 | 20 lượt ở 4,5M |
+|---|---|---|---:|---:|---:|---:|---:|
+| M5-Nature | M4-Nature, Nature-CNN 84×84 | Mạng nhỏ có thể tốn ít thời gian thực hơn để đạt mốc 0,9 nhờ tốc độ cập nhật cao. | 0/20 | 2.502.656 | 4.198.400 | 4.501.504 | **16/20** |
+| M5-M2 | M4-M2, giữ nguyên cấu hình M2 ở bảng trên | Ảnh 96×96 đã cắt HUD và IMPALA-Large có thể giúp tác tử nhận ra chướng ngại sớm hơn, đạt mốc 0,9 sau ít bước hơn và vẫn đạt ít nhất 16/20 ở 4,5M. | 0/20 | **1.708.032** | > 4,5M | > 4,5M | 15/20 |
+
+**Giao thức riêng của M5**
+
+1. Dùng `init_from=runs/round2/s1/<M4-Nature hoặc M4-M2>/checkpoints/step_003002368.pt` tương ứng. Hai nguồn đều học từ đầu trên 6-1. Giữ đúng đầu vào và kiến trúc của từng nguồn, khởi tạo lại optimizer và bộ đếm bước. Chỉ dùng `resume` khi tiếp tục chính lần chạy 4-2 bị gián đoạn.
+2. Cả hai dùng `level=4-2 seed=1 algo.gamma=0.9 torch_threads=4`, 16 môi trường, 256 bước mỗi lượt cập nhật và `env.weights=[1.0,1.0,2.0,0.0,0.0]` như R07. Không thêm FlagBonus hay NoProgressTruncation. R06 từng kẹt ở x = 1.234 khi còn thưởng xu và hạ địch. R07 chỉ là [mốc tham khảo](../specs/006-extra-level-4-2/eval-results.md) vì có lịch sử học 1-1 và 6-1 khác M4.
+3. Khai báo **`algo.total_steps=10000000`** ngay từ đầu để giữ lịch giảm tốc độ học của R07. Dừng cả hai sau checkpoint 4,5M đầu tiên (bước 4.501.504). Không dừng khi một bản vượt trước. Nếu muốn kéo dài, tách riêng giai đoạn sau mốc này.
+4. Lưu checkpoint mỗi 500.000 bước. Chấm riêng từng checkpoint bằng `python -m mario_ppo.evaluate --ckpt <checkpoint> --level 4-2 --episodes 20 --seed 2026 --out <tệp JSON riêng>`. Mỗi bản có 9 lần chấm. Phân biệt với 5 lượt chấm nhanh trong `evals.csv`.
+5. So sánh số bước 4-2 tới lần đầu `flag_rate` khi học đạt 0,5 và 0,9, lần đầu chấm đạt ≥16/20 và số lượt thắng tại cùng checkpoint 4,5M. Ghi thêm phút đến mốc, SPS, tham số và vị trí x khi thua. Chưa đạt thì ghi “> 4,5M”. Chỉ coi giả thuyết M2 được ủng hộ trong lần thử này nếu đạt 0,9 sớm hơn và đạt ≥16/20 ở 4,5M. Báo riêng nếu tỉ lệ thắng cuối thấp hơn Nature.
+
+#### Kết quả M5 qua chín checkpoint
+
+Mỗi ô ghi số lượt chạm cờ khi chấm riêng từng checkpoint 20 lượt với seed đánh giá 2026. Các mốc trong tiêu đề được làm tròn theo triệu bước.
+
+| Mã | 0,5M | 1M | 1,5M | 2M | 2,5M | 3M | 3,5M | 4M | 4,5M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M5-Nature | 0 | 0 | 0 | 0 | 5 | 11 | 11 | 15 | **16** |
+| M5-M2 | 0 | 0 | 3 | 10 | **15** | 7 | 12 | 11 | **15** |
+
+| Mã | Tham số | SPS | Phút đến 50% | Phút đến 90% | Giờ train | Vị trí x khi thua ở lần chấm cuối |
+|---|---:|---:|---:|---:|---:|---|
+| M5-Nature | 1.688.232 | 308,7 | 127,63 | 225,94 | 4,05 | Cả 4 lượt ở 1.234 |
+| M5-M2 | 4.720.040 | 210,3 | 147,80 | Chưa đạt | 5,95 | 699, 2.055, 2.081, 2.207, 3.010 |
+
+**M2 cần ít bước hơn ở giai đoạn đầu, nhưng chưa đạt tiêu chí chuyển giao đã đặt.** M2 chạm 50% khi học sớm hơn 794.624 bước. Do tốc độ xử lý thấp hơn, M2 vẫn mất thêm khoảng 20 phút để đạt mốc này. Khi chấm ở 2,5M, M2 thắng 15/20 so với 5/20 của Nature. Đến 3M, M2 giảm còn 7/20. Trong toàn bộ lần học, `flag_rate` của M2 cao nhất là 84% và chưa có checkpoint nào thắng 16/20.
+
+Nature đạt 90% khi học và lần đầu thắng 16/20 ở checkpoint cuối. M2 thắng 15/20 dù có vị trí x trung bình cao hơn (2.873,35 so với 2.775,60). Bốn lượt thua của Nature đều dừng ở cùng một vị trí, còn các lượt thua của M2 phân bố ở nhiều đoạn. Với một seed huấn luyện và chênh lệch cuối chỉ một lượt thắng, kết quả này chưa đủ để kết luận Nature luôn tốt hơn trên 4-2. Phép so sánh hai tổ hợp cũng chưa tách được tác động riêng của kiến trúc, độ phân giải và việc cắt HUD.
+
+### M6 — Giảm tốc độ học của M2 trên 4-2
+
+**Cơ sở.** Trong 122 lần cập nhật cuối của M5 (499.712 bước), `approx_kl` trung bình của M2 là 0,0313 so với 0,0105 của Nature. Tỉ lệ mẫu có tỉ số xác suất vượt khoảng cắt của PPO (`clipfrac`) lần lượt là 16,06% và 7,14%. Các số đo gợi ý chính sách M2 thay đổi mạnh hơn. Chúng chưa chứng minh nguyên nhân của lần giảm từ 15 xuống 7 lượt thắng.
+
+**Giả thuyết trước khi chạy.** Giảm tốc độ học ban đầu của M5-M2 từ `algo.lr=0.00025` xuống `algo.lr=0.0001` sẽ giúp chính sách thay đổi ít hơn qua mỗi lần cập nhật, giảm mức tụt điểm giữa các checkpoint và đạt ít nhất 16/20 khi chấm cuối.
+
+**Thiết kế.** Chỉ đổi `algo.lr` so với M5-M2. Nạp lại trọng số từ `runs/round2/s1/M4-M2/checkpoints/step_003002368.pt`, khởi tạo optimizer mới và bắt đầu ở bước 0 trên 4-2 với seed 1. Giữ lịch giảm tuyến tính trong 10 triệu bước, dừng sau 4.501.504 bước và chấm cả chín checkpoint như M5. Đối chứng là M5-M2 đã chạy, không chọn lại checkpoint theo điểm cao nhất.
+
+| Mã | LR ban đầu | Mốc 0,5 | Mốc 0,9 | Lần đầu ≥16/20 | Thắng cuối | KL trung bình 122 cập nhật cuối | Mức giảm lớn nhất giữa hai lần chấm liên tiếp |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| M5-M2 | 0,00025 | 1.708.032 | > 4,5M | > 4,5M | 15/20 | 0,0313 | 8 lượt |
+| M6 | 0,0001 | **1.552.384** | **1.982.464** | **2.002.944** | **18/20** | **0,0117** | **0 lượt** |
+
+**Cách kết luận.** Tiêu chí chính là thắng ít nhất 16/20 ở 4,5M. Để ủng hộ cả giả thuyết về độ ổn định, M6 còn phải có KL trung bình thấp hơn M5-M2 trong cùng 122 cập nhật cuối và mức giảm lớn nhất giữa hai lần chấm liên tiếp dưới 8 lượt. Nếu KL giảm nhưng điểm cuối không cải thiện, chỉ kết luận chính sách thay đổi ít hơn. Báo cả mốc 50% và 90% để kiểm tra liệu tốc độ học thấp hơn có làm chậm quá trình học.
+
+#### Kết quả M6 qua chín checkpoint
+
+Mỗi ô ghi số lượt chạm cờ trong 20 lượt chấm riêng với seed đánh giá 2026. Các mốc trong tiêu đề được làm tròn theo triệu bước.
+
+| Mã | 0,5M | 1M | 1,5M | 2M | 2,5M | 3M | 3,5M | 4M | 4,5M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M5-M2 | 0 | 0 | 3 | 10 | 15 | 7 | 12 | 11 | 15 |
+| M6 | 0 | 0 | 8 | 17 | 17 | 17 | 18 | 18 | **18** |
+
+**Kết quả seed 1 ủng hộ giả thuyết giảm tốc độ học trên 4-2.** M6 đạt cả ba tiêu chí đã đặt trước. Ở checkpoint cuối, M6 thắng 18/20, vượt ngưỡng 16/20 và hơn M5-M2 ba lượt. KL trung bình trong 122 cập nhật cuối giảm khoảng 62,5%, từ 0,0313 xuống 0,0117. Số lượt thắng của M6 giữ nguyên hoặc tăng qua cả chín checkpoint. Riêng từ 2,5M đến 3M, M6 giữ 17/20, còn M5-M2 giảm từ 15/20 xuống 7/20.
+
+Khi huấn luyện, M6 đạt mốc 50% sớm hơn M5-M2 155.648 bước và lần đầu chạm 90% ở bước 1.982.464. M5-M2 đạt cao nhất 84% trong 4,5 triệu bước. M6 chạy trên Ryzen 7 7840HS và RTX 3050 Laptop 6 GB, mất khoảng 6 giờ 06 phút để học và 20 phút để chấm. Hai phép chạy dùng máy khác nhau và chỉ có một seed huấn luyện cho mỗi mức LR. Kết quả mô tả độ ổn định qua các checkpoint trong lần thử này. Cần lặp lại qua nhiều seed để đánh giá độ ổn định giữa các lần chạy.
+
+### K3 và K3e — Ảnh hưởng của thưởng entropy trên 6-1 và 4-2
+
+**Câu hỏi.** Bỏ thưởng entropy có giúp học nhanh hơn trên 6-1 và liệu lợi thế đó có giữ được khi chuyển sang 4-2?
+
+K3 và K3e cùng dùng ảnh 84×84, IMPALA, SiLU, `frame_diff=true` và LR ban đầu 0,00025. K3 đặt `ent_coef=0`, K3e đặt `ent_coef=0.01` trên cả hai màn. Mỗi cấu hình học từ đầu trên 6-1 với seed 1, rồi dùng checkpoint riêng ở bước 3.002.368 để học thêm 4.501.504 bước trên 4-2 với cùng trọng số thưởng `[1, 1, 2, 0, 0]`. Mốc 50% và 90% lấy từ `flag_rate` khi huấn luyện. Điểm đánh giá đếm số lượt thắng trong 20 lượt với seed đánh giá 2026.
+
+#### Màn 6-1
+
+| Cấu hình | Seed | Bước đạt 50% | Bước đạt 90% | Đánh giá cuối |
+|---|---:|---:|---:|---:|
+| M4-M2 | 1 | 405.504 | 692.224 | 20/20 |
+| M4-M2 | 2 | 462.848 | 868.352 | 20/20 |
+| K3 | 1 | **225.280** | **516.096** | 20/20 |
+| K3e | 1 | 327.680 | 704.512 | 20/20 |
+
+**K3 đạt cả hai mốc sớm nhất trên 6-1.** Để đạt 90%, K3 cần ít hơn 25,4% số bước so với M2 seed 1 và ít hơn 26,7% so với K3e. K3e đạt 50% trước M2 seed 1 nhưng đạt 90% muộn hơn 12.288 bước. Cả bốn lần chạy đều thắng 20/20 khi chấm cuối. K3 và K3e cùng có trung vị 248 bước để về đích. M6 dùng lại checkpoint M4-M2 seed 1 nên không có lần huấn luyện 6-1 riêng.
+
+#### Màn 4-2
+
+Số lượt thắng trên 20 lượt ở từng checkpoint, chỉ tính bước học thêm trên 4-2. M5-M2 giữ LR ban đầu 0,00025, còn M6 giảm xuống 0,0001.
+
+| Cấu hình | 0,5M | 1M | 1,5M | 2M | 2,5M | 3M | 3,5M | 4M | 4,5M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M5-M2 | 0 | 0 | 3 | 10 | 15 | 7 | 12 | 11 | 15 |
+| M6 | 0 | 0 | 8 | **17** | **17** | **17** | **18** | **18** | **18** |
+| K3 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| K3e | 0 | **1** | **10** | 1 | 10 | 9 | 13 | 14 | 15 |
+
+| Cấu hình | Bước đạt 50% | Bước đạt 90% | KL trung bình 122 cập nhật cuối | Mức giảm lớn nhất giữa hai lần chấm liên tiếp |
+|---|---:|---:|---:|---:|
+| M5-M2 | 1.708.032 | > 4,5M | 0,0313 | 8 lượt |
+| M6 | 1.552.384 | **1.982.464** | **0,0117** | **0 lượt** |
+| K3 | > 4,5M | > 4,5M | 0,0985 | 7 lượt |
+| K3e | **1.282.048** | > 4,5M | 0,0433 | 9 lượt |
+
+**K3 mất lợi thế khi chuyển sang 4-2.** Sau khi thắng 7/20 ở 2M, K3 đạt 0/20 trong cả năm lần chấm còn lại. Tại 3,5M, cả 20 lượt đều kết thúc ở `x = 1234`. Đến 4,5M, K3 vẫn có 16/20 lượt dừng tại đó và không lượt nào vượt qua vị trí này. K3e không có lượt nào dừng đúng tại đây ở lần chấm cuối. Vị trí trung bình cuối lượt đạt 3.061,3 với K3e và 1.188,15 với K3.
+
+**K3e học sớm nhất, M6 giữ kết quả tốt nhất trên 4-2.** K3e đạt mốc 50% trước M6 270.336 bước nhưng tụt từ 10/20 ở 1,5M xuống 1/20 ở 2M. K3e phục hồi lên 15/20 ở 4,5M, ngang M5-M2. Trong bốn cấu hình, chỉ M6 vượt ngưỡng 16/20 ở lần chấm cuối, với 18/20 và điểm không giảm qua chín checkpoint.
+
+**Kết luận cho seed 1.** Kết quả phù hợp với giả thuyết bỏ thưởng entropy giúp học nhanh trên 6-1, còn duy trì thưởng entropy giúp giảm nguy cơ mắc kẹt trên 4-2. K3 và K3e đã dùng hệ số entropy khác nhau từ 6-1 nên hai checkpoint nguồn cũng khác nhau. Chưa thể tách riêng tác động của thưởng entropy trong giai đoạn học 4-2. So sánh với M2 và M6 còn khác cả đầu vào và kiến trúc. Bằng chứng trực tiếp cho tác động của LR đến từ cặp M5-M2 và M6 dùng chung checkpoint nguồn.
 
 ## Sau vòng 1
 
