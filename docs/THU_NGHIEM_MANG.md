@@ -352,7 +352,7 @@ Mỗi ô ghi số lượt chạm cờ khi chấm riêng từng checkpoint 20 lư
 
 Nature đạt 90% khi học và lần đầu thắng 16/20 ở checkpoint cuối. M2 thắng 15/20 dù có vị trí x trung bình cao hơn (2.873,35 so với 2.775,60). Bốn lượt thua của Nature đều dừng ở cùng một vị trí, còn các lượt thua của M2 phân bố ở nhiều đoạn. Với một seed huấn luyện và chênh lệch cuối chỉ một lượt thắng, kết quả này chưa đủ để kết luận Nature luôn tốt hơn trên 4-2. Phép so sánh hai tổ hợp cũng chưa tách được tác động riêng của kiến trúc, độ phân giải và việc cắt HUD.
 
-### M6 — Giảm tốc độ học của M2 trên 4-2 (chưa chạy)
+### M6 — Giảm tốc độ học của M2 trên 4-2
 
 **Cơ sở.** Trong 122 lần cập nhật cuối của M5 (499.712 bước), `approx_kl` trung bình của M2 là 0,0313 so với 0,0105 của Nature. Tỉ lệ mẫu có tỉ số xác suất vượt khoảng cắt của PPO (`clipfrac`) lần lượt là 16,06% và 7,14%. Các số đo gợi ý chính sách M2 thay đổi mạnh hơn. Chúng chưa chứng minh nguyên nhân của lần giảm từ 15 xuống 7 lượt thắng.
 
@@ -363,11 +363,22 @@ Nature đạt 90% khi học và lần đầu thắng 16/20 ở checkpoint cuối
 | Mã | LR ban đầu | Mốc 0,5 | Mốc 0,9 | Lần đầu ≥16/20 | Thắng cuối | KL trung bình 122 cập nhật cuối | Mức giảm lớn nhất giữa hai lần chấm liên tiếp |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | M5-M2 | 0,00025 | 1.708.032 | > 4,5M | > 4,5M | 15/20 | 0,0313 | 8 lượt |
-| M6 | 0,0001 | — | — | — | — | — | — |
+| M6 | 0,0001 | **1.552.384** | **1.982.464** | **2.002.944** | **18/20** | **0,0117** | **0 lượt** |
 
 **Cách kết luận.** Tiêu chí chính là thắng ít nhất 16/20 ở 4,5M. Để ủng hộ cả giả thuyết về độ ổn định, M6 còn phải có KL trung bình thấp hơn M5-M2 trong cùng 122 cập nhật cuối và mức giảm lớn nhất giữa hai lần chấm liên tiếp dưới 8 lượt. Nếu KL giảm nhưng điểm cuối không cải thiện, chỉ kết luận chính sách thay đổi ít hơn. Báo cả mốc 50% và 90% để kiểm tra liệu tốc độ học thấp hơn có làm chậm quá trình học.
 
-**Dự toán M6.** Nếu giữ được 210,3 bước/giây như M5-M2 trên Xeon Gold 6152 và RTX 3060, huấn luyện mất khoảng 5 giờ 57 phút. Chấm chín checkpoint mất thêm khoảng 22 phút theo thời gian ghi tệp của M5-M2. Nên dành 7 giờ cho cả thiết lập, chạy, chấm và tải kết quả.
+#### Kết quả M6 qua chín checkpoint
+
+Mỗi ô ghi số lượt chạm cờ trong 20 lượt chấm riêng với seed đánh giá 2026. Các mốc trong tiêu đề được làm tròn theo triệu bước.
+
+| Mã | 0,5M | 1M | 1,5M | 2M | 2,5M | 3M | 3,5M | 4M | 4,5M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M5-M2 | 0 | 0 | 3 | 10 | 15 | 7 | 12 | 11 | 15 |
+| M6 | 0 | 0 | 8 | 17 | 17 | 17 | 18 | 18 | **18** |
+
+**Kết quả seed 1 ủng hộ giả thuyết giảm tốc độ học trên 4-2.** M6 đạt cả ba tiêu chí đã đặt trước. Ở checkpoint cuối, M6 thắng 18/20, vượt ngưỡng 16/20 và hơn M5-M2 ba lượt. KL trung bình trong 122 cập nhật cuối giảm khoảng 62,5%, từ 0,0313 xuống 0,0117. Số lượt thắng của M6 giữ nguyên hoặc tăng qua cả chín checkpoint. Riêng từ 2,5M đến 3M, M6 giữ 17/20, còn M5-M2 giảm từ 15/20 xuống 7/20.
+
+Khi huấn luyện, M6 đạt mốc 50% sớm hơn M5-M2 155.648 bước và lần đầu chạm 90% ở bước 1.982.464. M5-M2 đạt cao nhất 84% trong 4,5 triệu bước. M6 chạy trên Ryzen 7 7840HS và RTX 3050 Laptop 6 GB, mất khoảng 6 giờ 06 phút để học và 20 phút để chấm. Hai phép chạy dùng máy khác nhau và chỉ có một seed huấn luyện cho mỗi mức LR. Kết quả mô tả độ ổn định qua các checkpoint trong lần thử này. Cần lặp lại qua nhiều seed để đánh giá độ ổn định giữa các lần chạy.
 
 ## Sau vòng 1
 
