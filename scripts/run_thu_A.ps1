@@ -34,7 +34,7 @@ $Experiments = @(
 )
 
 if ($Codes.Count -gt 0) {
-    $Filter = $Codes | ForEach-Object { $_.ToUpper() }
+    $Filter = $Codes | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim().ToUpper() } | Where-Object { $_ }
     $Experiments = $Experiments | Where-Object { $Filter -contains $_.Code }
 }
 
