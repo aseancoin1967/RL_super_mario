@@ -287,27 +287,29 @@ Mức giảm 48,1% so với Nature-84 thuộc về cả tổ hợp M2 gồm IMPA
 
 ### M4 — Học từ đầu trên 6-1
 
-Giả thuyết trước khi chạy là tổ hợp được chọn sẽ đạt 90% sau ít bước hơn Nature-84 và giữ được tỉ lệ thắng khi chấm cuối. Cả hai dùng `level=6-1`, không nạp trọng số từ 1-1.
+Giả thuyết trước khi chạy là tổ hợp được chọn sẽ đạt 90% sau ít bước hơn Nature-84 và giữ được tỉ lệ thắng khi chấm cuối. Cả hai dùng `level=6-1`, không nạp trọng số từ 1-1. Nhóm giữ nguyên ứng viên M2 khi lặp lại với seed 2. M4 seed 2 và M5 chạy trên Xeon Gold 6152 và RTX 3060. Số phút đến mốc tính theo SPS tại mốc đó.
 
-| Mã | Cấu hình | Mốc 0,5 | Mốc 0,9 | 20 lượt | SPS | Tham số | Phút đến 0,9 |
+| Mã | Seed | Mốc 0,5 | Mốc 0,9 | 20 lượt | SPS | Tham số | Phút đến 0,9 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| M4-Nature | Nature-84 | 454.656 | 745.472 | 20/20 | 567,2 | 1.688.232 | 22,95 |
-| M4-M2 | M2 như trên | 405.504 | 692.224 | 20/20 | 307,7 | 4.720.040 | 38,87 |
+| M4-Nature | 1 | 454.656 | 745.472 | 20/20 | 567,2 | 1.688.232 | 22,95 |
+| M4-M2 | 1 | 405.504 | **692.224** | 20/20 | 307,7 | 4.720.040 | 38,87 |
+| M4-Nature | 2 | 385.024 | **655.360** | 20/20 | 295,0 | 1.688.232 | 33,60 |
+| M4-M2 | 2 | 462.848 | 868.352 | 20/20 | 192,5 | 4.720.040 | 85,08 |
 
-**M4-M2 tiết kiệm 53.248 bước (7,1%) để đạt 90%, còn M4-Nature đạt mốc đó sớm hơn 15,9 phút** theo SPS tại mốc. Cả hai thắng 20/20, mỗi lượt đều mất 248 bước. Kết quả này ủng hộ giả thuyết ở seed 1. Ngưỡng 950.000 bước của 1-1 không áp dụng cho 6-1.
+**Lợi thế về số bước của M2 trên 1-1 không lặp lại nhất quán trên 6-1.** Để đạt 90%, M2 cần ít hơn Nature-84 53.248 bước ở seed 1 nhưng nhiều hơn 212.992 bước ở seed 2. Trung bình hai seed, Nature-84 cần 700.416 bước, M2 cần 780.288 bước. Thứ hạng đảo chiều nên hai seed chưa đủ để khẳng định cấu hình nào luôn cần ít bước hơn.
 
-**Chờ kết quả seed 2 trên 6-1** của M4-Nature và M4-M2. Giữ cố định M2 để so sánh giữa hai seed.
+**Nếu ưu tiên thời gian huấn luyện trên 6-1, nhóm chọn Nature-84.** Trong từng cặp cùng máy, Nature-84 đạt mốc 90% sớm hơn M2 lần lượt 15,92 và 51,48 phút. Cả bốn lần chấm cuối đều thắng 20/20, mỗi lượt mất đúng 248 bước.
 
 ### M5 — Chuyển giao từ 6-1 sang 4-2
 
 **Câu hỏi.** Khi hai tác tử đã học cùng số bước trên 6-1, tổ hợp M2 có cần ít bước học thêm trên 4-2 hơn Nature-84 để vượt màn với cùng độ tin cậy không?
 
-Đã chấm trực tiếp hai checkpoint M4 trên 4-2 với seed đánh giá 2026. Dấu **—** chỉ các kết quả đang chờ huấn luyện trên 4-2.
+Hai checkpoint M4 seed 1 đều thắng 20/20 trên 6-1 nhưng đều đạt 0/20 khi chấm trực tiếp trên 4-2 với seed đánh giá 2026. Các mốc dưới đây chỉ tính bước học thêm trên 4-2. Ký hiệu **> 4,5M** nghĩa là chưa đạt trong ngân sách.
 
 | Mã | Khởi tạo từ M4, seed 1 | Giả thuyết trước khi học 4-2 | 20 lượt trước khi học 4-2 | Mốc 0,5 | Mốc 0,9 | Lần đầu ≥16/20 | 20 lượt ở 4,5M |
 |---|---|---|---:|---:|---:|---:|---:|
-| M5-Nature | M4-Nature, Nature-CNN 84×84 | Mạng nhỏ có thể tốn ít thời gian thực hơn để đạt mốc 0,9 nhờ tốc độ cập nhật cao. | 0/20 | — | — | — | — |
-| M5-M2 | M4-M2, giữ nguyên cấu hình M2 ở bảng trên | Ảnh 96×96 đã cắt HUD và IMPALA-Large có thể giúp tác tử nhận ra chướng ngại sớm hơn, đạt mốc 0,9 sau ít bước hơn và vẫn đạt ít nhất 16/20 ở 4,5M. | 0/20 | — | — | — | — |
+| M5-Nature | M4-Nature, Nature-CNN 84×84 | Mạng nhỏ có thể tốn ít thời gian thực hơn để đạt mốc 0,9 nhờ tốc độ cập nhật cao. | 0/20 | 2.502.656 | 4.198.400 | 4.501.504 | **16/20** |
+| M5-M2 | M4-M2, giữ nguyên cấu hình M2 ở bảng trên | Ảnh 96×96 đã cắt HUD và IMPALA-Large có thể giúp tác tử nhận ra chướng ngại sớm hơn, đạt mốc 0,9 sau ít bước hơn và vẫn đạt ít nhất 16/20 ở 4,5M. | 0/20 | **1.708.032** | > 4,5M | > 4,5M | 15/20 |
 
 **Giao thức riêng của M5**
 
@@ -317,7 +319,40 @@ Giả thuyết trước khi chạy là tổ hợp được chọn sẽ đạt 90
 4. Lưu checkpoint mỗi 500.000 bước. Chấm riêng từng checkpoint bằng `python -m mario_ppo.evaluate --ckpt <checkpoint> --level 4-2 --episodes 20 --seed 2026 --out <tệp JSON riêng>`. Mỗi bản có 9 lần chấm. Phân biệt với 5 lượt chấm nhanh trong `evals.csv`.
 5. So sánh số bước 4-2 tới lần đầu `flag_rate` khi học đạt 0,5 và 0,9, lần đầu chấm đạt ≥16/20 và số lượt thắng tại cùng checkpoint 4,5M. Ghi thêm phút đến mốc, SPS, tham số và vị trí x khi thua. Chưa đạt thì ghi “> 4,5M”. Chỉ coi giả thuyết M2 được ủng hộ trong lần thử này nếu đạt 0,9 sớm hơn và đạt ≥16/20 ở 4,5M. Báo riêng nếu tỉ lệ thắng cuối thấp hơn Nature.
 
-So sánh hai tổ hợp đã học chuyển giao. Không quy kết kết quả cho riêng kiến trúc, độ phân giải hay khâu cắt HUD. Không áp ngưỡng 0,95M và 1,71M của 1-1 lên 4-2. Một seed chỉ cho kết quả thăm dò.
+#### Kết quả M5 qua chín checkpoint
+
+Mỗi ô ghi số lượt chạm cờ khi chấm riêng từng checkpoint 20 lượt với seed đánh giá 2026. Các mốc trong tiêu đề được làm tròn theo triệu bước.
+
+| Mã | 0,5M | 1M | 1,5M | 2M | 2,5M | 3M | 3,5M | 4M | 4,5M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M5-Nature | 0 | 0 | 0 | 0 | 5 | 11 | 11 | 15 | **16** |
+| M5-M2 | 0 | 0 | 3 | 10 | **15** | 7 | 12 | 11 | **15** |
+
+| Mã | Tham số | SPS | Phút đến 50% | Phút đến 90% | Giờ train | Vị trí x khi thua ở lần chấm cuối |
+|---|---:|---:|---:|---:|---:|---|
+| M5-Nature | 1.688.232 | 308,7 | 127,63 | 225,94 | 4,05 | Cả 4 lượt ở 1.234 |
+| M5-M2 | 4.720.040 | 210,3 | 147,80 | Chưa đạt | 5,95 | 699, 2.055, 2.081, 2.207, 3.010 |
+
+**M2 cần ít bước hơn ở giai đoạn đầu, nhưng chưa đạt tiêu chí chuyển giao đã đặt.** M2 chạm 50% khi học sớm hơn 794.624 bước. Do tốc độ xử lý thấp hơn, M2 vẫn mất thêm khoảng 20 phút để đạt mốc này. Khi chấm ở 2,5M, M2 thắng 15/20 so với 5/20 của Nature. Đến 3M, M2 giảm còn 7/20. Trong toàn bộ lần học, `flag_rate` của M2 cao nhất là 84% và chưa có checkpoint nào thắng 16/20.
+
+Nature đạt 90% khi học và lần đầu thắng 16/20 ở checkpoint cuối. M2 thắng 15/20 dù có vị trí x trung bình cao hơn (2.873,35 so với 2.775,60). Bốn lượt thua của Nature đều dừng ở cùng một vị trí, còn các lượt thua của M2 phân bố ở nhiều đoạn. Với một seed huấn luyện và chênh lệch cuối chỉ một lượt thắng, kết quả này chưa đủ để kết luận Nature luôn tốt hơn trên 4-2. Phép so sánh hai tổ hợp cũng chưa tách được tác động riêng của kiến trúc, độ phân giải và việc cắt HUD.
+
+### M6 — Giảm tốc độ học của M2 trên 4-2 (chưa chạy)
+
+**Cơ sở.** Trong 122 lần cập nhật cuối của M5 (499.712 bước), `approx_kl` trung bình của M2 là 0,0313 so với 0,0105 của Nature. Tỉ lệ mẫu có tỉ số xác suất vượt khoảng cắt của PPO (`clipfrac`) lần lượt là 16,06% và 7,14%. Các số đo gợi ý chính sách M2 thay đổi mạnh hơn. Chúng chưa chứng minh nguyên nhân của lần giảm từ 15 xuống 7 lượt thắng.
+
+**Giả thuyết trước khi chạy.** Giảm tốc độ học ban đầu của M5-M2 từ `algo.lr=0.00025` xuống `algo.lr=0.0001` sẽ giúp chính sách thay đổi ít hơn qua mỗi lần cập nhật, giảm mức tụt điểm giữa các checkpoint và đạt ít nhất 16/20 khi chấm cuối.
+
+**Thiết kế.** Chỉ đổi `algo.lr` so với M5-M2. Nạp lại trọng số từ `runs/round2/s1/M4-M2/checkpoints/step_003002368.pt`, khởi tạo optimizer mới và bắt đầu ở bước 0 trên 4-2 với seed 1. Giữ lịch giảm tuyến tính trong 10 triệu bước, dừng sau 4.501.504 bước và chấm cả chín checkpoint như M5. Đối chứng là M5-M2 đã chạy, không chọn lại checkpoint theo điểm cao nhất.
+
+| Mã | LR ban đầu | Mốc 0,5 | Mốc 0,9 | Lần đầu ≥16/20 | Thắng cuối | KL trung bình 122 cập nhật cuối | Mức giảm lớn nhất giữa hai lần chấm liên tiếp |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| M5-M2 | 0,00025 | 1.708.032 | > 4,5M | > 4,5M | 15/20 | 0,0313 | 8 lượt |
+| M6 | 0,0001 | — | — | — | — | — | — |
+
+**Cách kết luận.** Tiêu chí chính là thắng ít nhất 16/20 ở 4,5M. Để ủng hộ cả giả thuyết về độ ổn định, M6 còn phải có KL trung bình thấp hơn M5-M2 trong cùng 122 cập nhật cuối và mức giảm lớn nhất giữa hai lần chấm liên tiếp dưới 8 lượt. Nếu KL giảm nhưng điểm cuối không cải thiện, chỉ kết luận chính sách thay đổi ít hơn. Báo cả mốc 50% và 90% để kiểm tra liệu tốc độ học thấp hơn có làm chậm quá trình học.
+
+**Dự toán M6.** Nếu giữ được 210,3 bước/giây như M5-M2 trên Xeon Gold 6152 và RTX 3060, huấn luyện mất khoảng 5 giờ 57 phút. Chấm chín checkpoint mất thêm khoảng 22 phút theo thời gian ghi tệp của M5-M2. Nên dành 7 giờ cho cả thiết lập, chạy, chấm và tải kết quả.
 
 ## Sau vòng 1
 
