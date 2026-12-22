@@ -246,7 +246,7 @@ Hai seed cho cùng chiều kết quả trên 1-1. Chưa đủ dữ liệu để 
 
 ## Vòng 2: tổ hợp kiến trúc hiện đại và đối chứng màn khó
 
-M1–M3 thử các tổ hợp kiến trúc và cách xử lý ảnh trên 1-1. M4 so sánh tổ hợp được chọn với Nature-84 trên 6-1. Năm lần chạy ban đầu đều học từ đầu với seed 1, γ = 0,9 trên Ryzen 7 5800H và RTX 3060 Laptop 6 GB. M2 được lặp lại với seed 2 trên Ryzen 7 7840HS và RTX 3050 Laptop 6 GB. Khi nhiều yếu tố cùng thay đổi, kết quả chỉ cho biết hiệu quả của cả tổ hợp.
+M1–M3 thử các tổ hợp kiến trúc và cách xử lý ảnh trên 1-1. M4 so sánh tổ hợp được chọn với Nature-84 trên 6-1. Năm lần chạy ban đầu đều học từ đầu với seed 1, γ = 0,9 trên Ryzen 7 5800H và RTX 3060 Laptop 6 GB. Nhóm lặp lại M2 với seed 2 trên Ryzen 7 7840HS và RTX 3050 Laptop 6 GB, rồi với seed 3 trên Kaggle (Xeon 2 GHz, 4 vCPU, Tesla T4). Cả ba lần giữ nguyên cấu hình mạng, môi trường và PPO. Seed 3 dùng một luồng Torch, hai seed đầu dùng bốn luồng.
 
 ### M1–M3 — Màn 1-1
 
@@ -257,22 +257,33 @@ M1–M3 thử các tổ hợp kiến trúc và cách xử lý ảnh trên 1-1. M
 | M1 | `model.arch=impala model.layer_norm=true model.res_gain=0.2` | LayerNorm và gain nhỏ ở khối dư giúp M1 đạt 90% sớm hơn B5. | 352.256 | 1.273.856 | 18/20 | 406,9 | 2.085.848 |
 | M2 (seed 1) | `env.size=96 model.obs_size=96 model.arch=impala model.impala_scale=2 model.layer_norm=true model.res_gain=0.2 model.crop_hud=14` | Ảnh nét hơn, cắt HUD và tăng số kênh giúp M2 cần ít bước hơn M1 nhưng tốn thêm thời gian mỗi lần cập nhật. | 413.696 | **589.824** | 20/20 | 309,8 | 4.720.040 |
 | M2 (seed 2) | Giữ nguyên cấu hình M2, học từ đầu | Kiểm tra xem M2 có tiếp tục đạt 90% trước 950.000 bước và thắng ít nhất 18/20 khi chấm cuối. | **274.432** | **716.800** | 20/20 | 211,4 | 4.720.040 |
+| M2 (seed 3) | Giữ nguyên cấu hình M2, học từ đầu | Đối chiếu với Nature-84 (E05) và IMPALA (B5) cùng seed. | 356.352 | **557.056** | 20/20 | 106,2 | 4.720.040 |
 | M3 | `env.size=128 model.obs_size=128 model.arch=impala model.layer_norm=true model.res_gain=0.2 model.coord_conv=true model.crop_hud=18 model.hidden=256` | CoordConv và ảnh độ phân giải cao giúp định vị chướng ngại, đạt 50% sớm hơn M1. | 446.464 | 929.792 | 19/20 | 322,2 | 1.935.864 |
 
 **Chọn M2 cho M4 dựa trên seed 1.** Cả ba tổ hợp đạt ít nhất 18/20. M1 đạt 50% sớm nhất, còn M2 đạt 90% sớm nhất. M3 cũng đạt 90% trước ngưỡng 950.000 bước, nhưng đạt 50% muộn hơn M1. Giả thuyết của M1 chưa được ủng hộ ở seed 1 vì M1 cần khoảng 1,274 triệu bước để đạt 90%, nhiều hơn B5 cùng seed (0,836 triệu).
 
-#### M2 qua hai seed trên 1-1
+#### M2 qua ba seed trên 1-1
 
-**Trên màn 1-1, cấu hình M2 dùng IMPALA-Large cần ít hơn 50,85% số bước môi trường so với Nature-84 để lần đầu đạt tỉ lệ chạm cờ 90% khi học.** Trung bình hai seed, M2 cần 653.312 bước, còn Nature-84 cần 1.329.152 bước. Mức giảm là 52,8% ở seed 1 so với E01 và 49,1% ở seed 2 so với E02. Cả hai seed M2 đều đạt mốc này trước ngưỡng 950.000 bước đã đặt và đều thắng 20/20 khi chấm cuối, ngang với Nature-84.
+**Trên 1-1, M2 cần trung bình ít hơn khoảng 48,1% số bước môi trường so với Nature-84 để lần đầu đạt tỉ lệ chạm cờ 90% khi học.** Cả ba seed M2 đều thắng 20/20 khi chấm cuối. Ngay cả lần M2 đạt 90% muộn nhất (716.800 bước) cũng sớm hơn lần Nature-84 tốt nhất (E05, khoảng 934.000 bước).
 
-- **Quá trình học.** Seed 2 chạm 50% sớm hơn 139.264 bước. Từ 50% lên 90%, seed 2 cần 442.368 bước, còn seed 1 cần 176.128 bước. Vì vậy seed 2 chạm 90% lần đầu muộn hơn 126.976 bước. Nếu xét thêm chuỗi 25 lần cập nhật liên tiếp đều đạt ít nhất 90%, seed 2 bắt đầu chuỗi đầu tiên ở bước 1.167.360, sớm hơn seed 1 ở bước 1.273.856.
-- **Đánh giá cuối.** Với cùng seed đánh giá 2026 và cùng chuỗi NOOP, cả hai đều chạm cờ ở x = 3.161 trong cả 20 lượt. Số bước trung vị để thắng là 264 ở seed 1 và 269 ở seed 2. Hai mươi lượt mỗi checkpoint chỉ đánh giá chính sách đã học. Số lần huấn luyện độc lập của M2 là hai.
+| Cấu hình | Mốc 90% seed 1 | Seed 2 | Seed 3 | Trung bình | Thắng cuối theo thứ tự seed 1, 2, 3 |
+|---|---:|---:|---:|---:|---|
+| Nature-84 (E01, E02, E05) | 1,249M | 1,409M | 0,934M | 1,197M | 20/20, 20/20, 19/20 |
+| IMPALA (B5) | 0,836M | 0,692M | 0,688M | 0,739M | 20/20, 20/20, 20/20 |
+| IMPALA-Large và các thay đổi của M2 | **0,590M** | 0,717M | **0,557M** | **0,621M** | 20/20, 20/20, 20/20 |
+
+Mỗi ô mốc 90% tính theo triệu bước, làm tròn đến nghìn bước. M2 cần trung bình 621.227 bước. Số liệu E05 và B5 lấy từ bảng phần B.
+
+- **Quá trình học.** Seed 2 đạt 50% sớm nhất nhưng cần thêm 442.368 bước để lên 90%, lâu nhất trong ba seed. Seed 3 đạt 90% sớm nhất và cũng bắt đầu chuỗi 25 lần cập nhật liên tiếp đạt ít nhất 90% sớm nhất, ở bước 1.126.400. Mốc bắt đầu chuỗi này ở seed 1 và 2 lần lượt là 1.273.856 và 1.167.360.
+- **Đánh giá cuối.** Với seed đánh giá 2026 và cùng chuỗi NOOP, cả ba bản M2 đều chạm cờ ở x = 3.161 trong cả 20 lượt. Số bước trung vị để thắng lần lượt là 264, 269 và 264. Đơn vị lặp lại là ba seed huấn luyện.
 
 #### IMPALA cải thiện được gì so với Nature-84?
 
 **Trên 1-1, chỉ đổi kiến trúc từ Nature-84 sang IMPALA (B5) giúp giảm khoảng 38% số bước để lần đầu đạt 90% khi học.** Với cùng đầu vào 84×84, B5 cần trung bình 0,739 triệu bước so với 1,197 triệu của Nature-84 (E01, E02, E05). Ngay cả lần B5 chậm nhất (0,836 triệu) cũng đạt mốc sớm hơn lần Nature-84 nhanh nhất (0,934 triệu). Phép thử hoán vị một phía ở phần B cho p = 0,05. Đây là mức nhỏ nhất có thể với ba seed mỗi nhóm, và nhóm đã xem kết quả hai seed đầu trước khi lên kế hoạch chạy seed 3.
 
-**Mức giảm 50,85% thuộc về cả tổ hợp M2 trên hai seed đầu.** M2 dùng IMPALA-Large, ảnh 96×96, cắt HUD, bật LayerNorm và giảm gain của khối dư. Chưa thể tách đóng góp của từng thay đổi hoặc kết luận M2 vượt B5. Khi so trực tiếp trên cùng seed, M2 đạt 90% sớm hơn B5 ở seed 1 nhưng muộn hơn ở seed 2. Các tỉ lệ giảm trên đo số bước học, còn thời gian chạy phụ thuộc vào tốc độ xử lý của từng cấu hình và máy.
+**M2 cần ít hơn khoảng 15,9% số bước so với B5 trung bình qua ba seed.** M2 đạt 90% sớm hơn B5 ở seed 1 và 3 nhưng muộn hơn ở seed 2. Theo phép hoán vị tổng hạng một phía như phần B, M2 so với Nature-84 có p = 0,05 và M2 so với B5 có p = 0,20. Đây là phân tích thăm dò vì nhóm chọn M2 sau khi xem seed 1 và chỉ có ba seed mỗi cấu hình. Chưa đủ bằng chứng để kết luận M2 vượt B5.
+
+Mức giảm 48,1% so với Nature-84 thuộc về cả tổ hợp M2 gồm IMPALA-Large, ảnh 96×96, cắt HUD, LayerNorm và gain nhỏ ở khối dư. Các tỉ lệ giảm đo số bước học. Thời gian chạy còn phụ thuộc vào cấu hình máy và tốc độ xử lý mỗi bước.
 
 ### M4 — Học từ đầu trên 6-1
 
