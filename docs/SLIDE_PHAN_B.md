@@ -30,8 +30,21 @@ Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,24
 
 **3 ý để nói:**
 1. Thứ quyết định là **cấu trúc** (tích chập, khối dư), không phải **kích cỡ** (số nút, số tham số).
-2. **Chọn IMPALA, rồi ghép thêm**: IMPALA là thay đổi lẻ duy nhất thắng cả 3 seed bản gốc ở 1-1. Ghép thêm 3 thứ có xu hướng tốt (SiLU, frame_diff, bỏ entropy) thành K3 thì nhanh hơn IMPALA thêm nữa, p = 0,05, chỉ cần 41% số bước của mạng mẫu. Nhưng K3 chỉ đo ở 1-1, và bỏ entropy có thể hại ở màn khó. Đem sang màn khó (phần Vòng 2 của C, tổ hợp M2 có IMPALA-Large): ở 6-1 (M4, 1 seed) M2 chỉ cần ít hơn Nature **7% số bước** (0,692M so với 0,745M) và chậm hơn 16 phút, tức **gần ngang**; ở 4-2 (M5): _(điền khi C có)_. Nói đúng mức: "IMPALA chắc chắn nhanh hơn ở 1-1; ở màn khó lợi thế nhỏ đi, mới 1 seed". Bản nộp R01/R05/R07 (Nature-CNN) đã đạt 1,00 ở cả 3 màn; có đổi bản nộp hay không do A quyết khi đóng gói.
-3. Có 5 dự đoán ghi trước bị sai (B4, B9, B15, E05, K3), thêm B16 sai sát ở 1 seed. Dự đoán cho K3 là "ghép không cộng dồn" vì M1, B11 từng như vậy; kết quả ngược lại. Nhóm giữ nguyên các dự đoán đó trong bảng, không sửa lại cho khớp kết quả. E05 sai là bài học lớn nhất: bản gốc seed 3 nhanh hơn hẳn 2 seed đầu, nên mọi kết luận "nhanh hơn" chỉ dựa vào 2 seed bản gốc đều phải hạ xuống. Chỉ IMPALA vẫn đứng vững.
+2. **Chọn IMPALA, rồi ghép thêm**: IMPALA là thay đổi lẻ duy nhất thắng cả 3 seed bản gốc ở 1-1. Ghép thêm 3 thứ có xu hướng tốt (SiLU, frame_diff, bỏ entropy) thành K3 thì nhanh hơn IMPALA thêm nữa, p = 0,05, chỉ cần 41% số bước của mạng mẫu. Đem sang màn khó (1 seed mỗi bản, cùng đường với Nature: học 6-1 từ đầu 3M bước rồi học tiếp 4-2): ở 6-1 cả B16, K3, K3e đều đạt mốc 0,9 sớm hơn Nature (0,516 / 0,516 / 0,705M so với 0,745M); nhưng ở 4-2, tại 4,5M, Nature thắng **16/20**, K3e 15/20, còn **B16 và K3 đều 0/20**. Nói đúng mức: "IMPALA chắc chắn nhanh hơn ở 1-1; lợi thế đó **không tự mang sang 4-2**, mới 1 seed". Bản nộp R01/R05/R07 (Nature-CNN) đạt 1,00 ở cả 3 màn và không đổi.
+3. Có 5 dự đoán ghi trước bị sai ở 1-1 (B4, B9, B15, E05, K3), thêm B16 sai sát ở 1 seed; ở màn khó thêm B16 sai rõ và K3e sai sát ở 4-2. Dự đoán cho K3 là "ghép không cộng dồn" vì M1, B11 từng như vậy; kết quả ngược lại. Nhóm giữ nguyên các dự đoán đó trong bảng, không sửa lại cho khớp kết quả. E05 sai là bài học lớn nhất: bản gốc seed 3 nhanh hơn hẳn 2 seed đầu, nên mọi kết luận "nhanh hơn" chỉ dựa vào 2 seed bản gốc đều phải hạ xuống. Chỉ IMPALA vẫn đứng vững.
+
+**Bảng nhỏ màn khó (đặt dưới bảng chính, hoặc thay bảng chính nếu thiếu chỗ):**
+
+| Bản (1 seed) | 6-1: mốc 0,9 | 4-2: thắng ở 4,5M | Dự đoán ghi trước |
+|---|---|---|---|
+| Nature (M4/M5 của C, mốc so sánh) | 0,745M | **16/20** | |
+| B16: IMPALA + SiLU | 0,516M | **0/20** | 6-1 đúng, 4-2 **sai** (đoán ≥ 16/20) |
+| K3: B16 + frame_diff + bỏ entropy | 0,516M | **0/20** | đúng cả hai (đoán < 16/20) |
+| K3e: K3 nhưng giữ entropy 0,01 | 0,705M | 15/20 | 6-1 đúng, 4-2 sai sát (thiếu 1 lượt) |
+
+**Hình (nếu còn chỗ):** `docs/hinh/B16-4-2-tren-tran.png`: B16 ở 4,5M nhảy lên trần, chạy qua ống lối ra, vào khu warp zone rồi đứng đó tới hết giờ. Thưởng theo x vẫn tăng khi đi trên trần nên mạng mắc ở cực trị cục bộ. K3 thì kẹt ở x = 1234 như R06 (bỏ entropy làm chính sách cứng lại).
+
+![B16 trên 4-2](hinh/B16-4-2-tren-tran.png)
 
 ---
 
@@ -64,6 +77,9 @@ Bản gốc (Nature-CNN, ReLU, lớp ẩn 512, 1 thân chung): E01 (seed 1) 1,24
 - **Vì sao 512?** Theo Nature-DQN. Thử 128/256/1024 không khác rõ. FC chỉ nhận 3136 đặc trưng từ tích chập nên thêm nút không thêm thông tin. B1 (128 nút) chết 28–37% nút FC, B3 (1024) khoảng 6%: mạng to hơn thì "dư" nút.
 - **Vì sao ReLU?** Là mặc định chuẩn, rẻ. SiLU/GELU có xu hướng nhanh hơn nhưng sau 3 seed vẫn chỉ p = 0,10. Không có bằng chứng đủ để đổi.
 - **K3 nhanh vì cái gì?** Không biết chắc. So với B16 (chỉ khác frame_diff và bỏ entropy), K3 sớm hơn ở 2/3 seed, p = 0,10. Muốn tách phải chạy riêng từng thứ trên IMPALA, mỗi thứ 3 seed; nhóm không đủ thời gian.
+- **Vì sao không đổi bản nộp sang K3/B16?** Ở 1-1 và 6-1 chúng học nhanh hơn nhưng điểm của bản nộp đã tối đa. Ở 4-2 B16 và K3 đều 0/20, K3e 15/20, đều không hơn Nature (16/20). Mỗi bản ở màn khó chỉ có 1 seed nên không tính p.
+- **K3 so với K3e nói gì?** 0/20 so với 15/20, chỉ khác hệ số entropy: bỏ thưởng khám phá thì nhanh ở màn dễ nhưng dễ kẹt khi sang màn mới. Hai bản đã khác entropy từ 6-1 nên không tách được ảnh hưởng ở 6-1 với ở 4-2.
+- **K3e hơn B16 có phải nhờ frame_diff?** Không kết luận được: B16 hỏng vì chọn đường trên trần, và hai bản bắt đầu 4-2 từ hai checkpoint 6-1 khác nhau.
 - **Vì sao IMPALA mà không IMPALA-Large (B11)?** B11 gấp đôi số kênh, chạy chậm hơn (226 so với 263 bước/giây trên cùng máy), mà mốc 0,9 không sớm hơn B5 (seed 1 sớm hơn, seed 2 muộn hơn). Lưu ý: M2 của C dùng IMPALA-Large cùng ảnh 96×96 và LayerNorm, là tổ hợp khác, nên không mâu thuẫn.
 - **p = 0,05 nghĩa là gì?** Nếu IMPALA không có tác dụng gì thì 6 lần chạy hoán đổi cho nhau được, và chỉ có 1 trong 20 cách xếp mà cả 3 lần IMPALA đều nhanh hơn cả 3 lần bản gốc. Đó là mức nhỏ nhất có thể có với 3 seed mỗi bên.
 - **Vì sao 1 mạng chung?** Rẻ hơn gấp đôi. B4 (2 thân) không chậm hơn, nhưng cũng chỉ nhanh hơn rõ ở 1 seed.
