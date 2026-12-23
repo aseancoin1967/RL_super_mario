@@ -421,6 +421,28 @@ Số lượt thắng trên 20 lượt ở từng checkpoint, chỉ tính bước
 
 **Kết luận cho seed 1.** Kết quả phù hợp với giả thuyết bỏ thưởng entropy giúp học nhanh trên 6-1, còn duy trì thưởng entropy giúp giảm nguy cơ mắc kẹt trên 4-2. K3 và K3e đã dùng hệ số entropy khác nhau từ 6-1 nên hai checkpoint nguồn cũng khác nhau. Chưa thể tách riêng tác động của thưởng entropy trong giai đoạn học 4-2. So sánh với M2 và M6 còn khác cả đầu vào và kiến trúc. Bằng chứng trực tiếp cho tác động của LR đến từ cặp M5-M2 và M6 dùng chung checkpoint nguồn.
 
+### K3e — Giảm tốc độ học khi chuyển sang 4-2
+
+**Câu hỏi.** Mức LR đã giúp M6 giữ điểm ổn định có giúp K3e hạn chế tụt điểm và đạt ít nhất 16/20 ở lần chấm cuối không?
+
+Hai lần chạy K3e dùng cùng checkpoint 6-1 ở bước 3.002.368, seed huấn luyện 1, `ent_coef=0.01` và lịch giảm LR tuyến tính trong 10 triệu bước. Khi chuyển sang 4-2, giảm LR ban đầu từ 0,00025 xuống 0,0001. Bản gốc chạy trên RTX 5070 Ti, bản LR thấp chạy trên RTX 3050 Laptop. Mỗi ô dưới đây là số lượt thắng trên 20 lượt với seed đánh giá 2026.
+
+| Cấu hình | 0,5M | 1M | 1,5M | 2M | 2,5M | 3M | 3,5M | 4M | 4,5M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| K3e gốc | 0 | 1 | 10 | 1 | 10 | 9 | 13 | 14 | 15 |
+| K3e LR thấp | 0 | **3** | **11** | 13 | 16 | 15 | 16 | **18** | 13 |
+| M6 | 0 | 0 | 8 | **17** | **17** | **17** | **18** | **18** | **18** |
+
+| Cấu hình | Bước đạt 50% khi học | Bước đạt 90% khi học | Lần đầu đạt ≥ 16/20 | Tỷ lệ thắng TB qua 9 mốc | KL TB 122 cập nhật cuối | Mức giảm lớn nhất giữa hai lần chấm liên tiếp |
+|---|---:|---:|---:|---:|---:|---:|
+| K3e gốc | **1.282.048** | > 4,5M | Chưa đạt | 40,6% | 0,0433 | 9 lượt |
+| K3e LR thấp | 1.441.792 | 3.297.280 | 2.502.656 | 58,3% | 0,0173 | 5 lượt |
+| M6 | 1.552.384 | **1.982.464** | **2.002.944** | **62,8%** | **0,0117** | **0 lượt** |
+
+**Giảm LR chỉ đáp ứng một phần giả thuyết trên K3e.** Bản LR thấp đạt mốc 50% khi học muộn hơn 159.744 bước nhưng thắng nhiều hơn bản gốc ở 7/9 lần chấm. KL trung bình cuối giảm khoảng 60%, mức tụt lớn nhất giảm từ 9 xuống 5 lượt. Tuy vậy, điểm giảm từ 18/20 ở 4M xuống 13/20 ở 4,5M, thấp hơn bản gốc hai lượt và dưới ngưỡng 16/20. Điểm cao nhất ở 4M không thay thế kết quả cuối ngân sách.
+
+**M6 giữ điểm tốt hơn.** K3e LR thấp dẫn trước M6 ở 1M và 1,5M. Từ 2M, M6 luôn đạt ít nhất 17/20 và kết thúc ở 18/20. Hai cấu hình cùng đạt 18/20 ở 4M nhưng chỉ M6 giữ được mức này đến cuối. M6 dùng kiến trúc và checkpoint nguồn khác K3e nên chỉ dùng để đối chiếu hiệu suất. Kết quả của một seed trên hai máy khác nhau chưa đủ để khẳng định hiệu ứng giảm LR lặp lại qua nhiều lần huấn luyện.
+
 ## Sau vòng 1
 
 - Biến thể nào **khác rõ** (theo luật 5), hoặc cần cho câu trả lời trong slide: người phụ trách chạy thêm seed 2 (và seed 3 nếu kịp) để kết luận chắc.
